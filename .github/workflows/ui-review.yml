@@ -23,16 +23,22 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       go: ${{ steps.g.outputs.go }}
+      sig: ${{ steps.g.outputs.sig }}
     steps:
       - id: g
         run: |
-          LIVE=$(curl -fsS "https://build-0.github.io/macau.familytravel/share-manifest.json" | jq -r .hash 2>/dev/null) || LIVE=""
+          BASE=https://build-0.github.io/macau.familytravel
+          # 部署版本 = 資料 hash(share-manifest) + 程式 hash(trip/index.html,內含 bundle 檔名,每次 build 變)
+          DATA=$(curl -fsS "$BASE/share-manifest.json" | jq -r .hash 2>/dev/null) || DATA=""
+          CODE=$(curl -fsS "$BASE/trip/index.html" | sha256sum | cut -c1-16) || CODE=""
+          SIG="${DATA:-x}.${CODE:-x}"
           PREV=$(curl -fsS "https://raw.githubusercontent.com/${{ github.repository }}/ui-review/latest/manifest.json" | jq -r .deploy 2>/dev/null) || PREV=""
-          echo "線上 deploy=$LIVE / 上次截圖 deploy=$PREV / 事件=${{ github.event_name }}"
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ -z "$PREV" ] || [ "$LIVE" != "$PREV" ]; then
+          echo "sig=$SIG" >> "$GITHUB_OUTPUT"
+          echo "線上版本=$SIG / 上次截圖=$PREV / 事件=${{ github.event_name }}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ -z "$PREV" ] || [ "$SIG" != "$PREV" ]; then
             echo "go=true" >> "$GITHUB_OUTPUT"
           else
-            echo "go=false(部署版本無變,略過)" ; echo "go=false" >> "$GITHUB_OUTPUT"
+            echo "部署版本無變,略過"; echo "go=false" >> "$GITHUB_OUTPUT"
           fi
 
   shots:
@@ -69,6 +75,7 @@ jobs:
           SUPABASE_URL: ${{ steps.supa.outputs.url }}
           SUPABASE_ANON_KEY: ${{ steps.supa.outputs.key }}
           REPO: ${{ github.repository }}
+          DEPLOY_SIG: ${{ needs.gate.outputs.sig }}
           OUT_DIR: ${{ runner.temp }}/uiout/latest
         run: node screenshot.mjs
 

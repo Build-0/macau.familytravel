@@ -94,7 +94,8 @@ const SHOTS = (slug) => ([
 
 async function run() {
   const slug = await latestSlug()
-  const hash = await deployHash()
+  // 部署版本:優先用 workflow 傳入嘅 signature(資料+程式),否則退返 share-manifest hash
+  const hash = process.env.DEPLOY_SIG || await deployHash()
   await rm(OUT, { recursive: true, force: true })
   await mkdir(OUT, { recursive: true })
 
