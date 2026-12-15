@@ -61,7 +61,8 @@ function dedupeImages(d) {
 }
 
 // 圖片:先用本站副本 → 失敗退返原網址 → 再失敗顯示柔和底色 + 標題
-function Pic({ src, alt, credit, cls = '', ratio, pos, eager }) {
+// ai=true:AI 生成/示意圖,會喺左上角標「示意圖」,唔可以當商戶實景
+function Pic({ src, alt, credit, cls = '', ratio, pos, eager, ai }) {
   const [bad, setBad] = useState(false)
   const ext = wikiThumb(src, eager ? 1200 : 640)
   const [cur, setCur] = useState(() => (src && IMGMAP[src] ? BASE + IMGMAP[src] : ext))
@@ -85,6 +86,7 @@ function Pic({ src, alt, credit, cls = '', ratio, pos, eager }) {
     <figure className={'tp-fig ' + cls}>
       <div className={'tp-img' + (loaded || bad ? ' tp-done' : '')} style={ratio ? { aspectRatio: ratio } : undefined}>
         {bad ? <div className="tp-ph"><span>{alt}</span></div> : <img ref={imgRef} className={loaded ? 'tp-in' : ''} src={cur} alt={alt || ''} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} referrerPolicy="no-referrer" style={pos || auto ? { objectPosition: pos || auto } : undefined} onLoad={onLoad} onError={() => (cur !== ext ? setCur(ext) : setBad(true))} />}
+        {ai && !bad && <span className="tp-aimark">示意圖</span>}
       </div>
       {credit && !bad && <figcaption>{shortCredit(credit)}</figcaption>}
     </figure>
@@ -135,7 +137,7 @@ function Row({ it }) {
         {tips.length > 0 && <div className="tp-tips">{tips.map((t, i) => <p key={i}>{t}</p>)}</div>}
         <Links item={it} />
       </div>
-      {it.image && imp >= 2 && <Pic src={it.image} alt={it.title} cls="tp-th" ratio="1 / 1" pos={it.pos} />}
+      {it.image && imp >= 2 && <Pic src={it.image} alt={it.title} cls="tp-th" ratio="1 / 1" pos={it.pos} ai={it.aiImage} />}
     </li>
   )
 }
@@ -207,15 +209,24 @@ function InfoList({ it, col }) {
 }
 // 已被 InfoList 吸收嘅 tips 唔再重複顯示;淨低先當「提示」逐行列(唔用項目符號)
 const INFO_RE = /營業|開放|時間|地址|位置|人均|消費|價位|推薦|招牌|必食|必點|名菜/
-const restTips = (it) => (it.tips || []).filter((t) => !INFO_RE.test(t))
-// 每日行程摘要:優先餐飲 / 重點項目,最多兩個,由實際資料生成
+// 「未向商戶確認 / 未核實 / 待核實」呢類核實提示:已統一放頁尾,唔喺每項重複(資料仍保留喺 DB)
+const CAVEAT_RE = /未向[^。]*確認|未確認|未重新核實|未核實|待核實|沿用[^。]*查詢/
+const restTips = (it) => (it.tips || []).filter((t) => !INFO_RE.test(t) && !CAVEAT_RE.test(t))
+// 每日行程摘要:優先真實餐廳 → 重點景點 → 其他餐飲 → 其他,最多兩個,由實際資料生成
 const dayHighlights = (day) => {
   const its = day.items || []
-  let pick = its.filter((it) => it.kind === 'meal' || importanceOf(it) >= 3)
-  if (!pick.length) pick = its.filter((it) => it.kind !== 'note' && it.kind !== 'transport')
-  if (!pick.length) pick = its
+  const tiers = [
+    its.filter(isRestaurant),
+    its.filter((it) => importanceOf(it) >= 3 && !isRestaurant(it)),
+    its.filter((it) => it.kind === 'meal' && !isRestaurant(it)),
+    its.filter((it) => it.kind !== 'note' && it.kind !== 'transport'),
+    its,
+  ]
   const names = []
-  for (const it of pick) { const n = cleanName(it.title); if (n && !/待定|待確認|待查/.test(n) && !names.includes(n)) names.push(n); if (names.length >= 2) break }
+  for (const tier of tiers) {
+    for (const it of tier) { const n = cleanName(it.title); if (n && !/待定|待確認|待查|未定/.test(n) && !names.includes(n)) names.push(n); if (names.length >= 2) break }
+    if (names.length >= 2) break
+  }
   return names.join('・')
 }
 // 方案封面冇相時嘅佔位圖示(按主題揀 emoji)
@@ -313,7 +324,7 @@ function FoodRail({ items }) {
           return (
             <button key={i} type="button" className={'tp2-fc' + (open === i ? ' on' : '')} aria-expanded={open === i} onClick={() => setOpen((o) => (o === i ? null : i))}>
               <span className="tp2-fc-img">
-                {it.image ? <Pic src={it.image} alt={nm} ratio="4 / 3" pos={it.pos} /> : <span className="tp2-ph tp2-ph-food">🍽️</span>}
+                {it.image ? <Pic src={it.image} alt={nm} ratio="4 / 3" pos={it.pos} ai={it.aiImage} /> : <span className="tp2-ph tp2-ph-food">🍽️</span>}
               </span>
               <span className="tp2-fc-nm">{nm}<Status it={it} /></span>
               <span className="tp2-fc-meta">{day.label || day.theme}{meal ? ' · ' + meal : ''}</span>
@@ -353,7 +364,7 @@ function PlanCards({ plans }) {
         {plans.map((p, i) => (
           <button key={i} type="button" className={'tp2-pc' + (open === i ? ' on' : '')} aria-expanded={open === i} onClick={() => setOpen((o) => (o === i ? null : i))}>
             <span className="tp2-pc-img">
-              {p.image ? <Pic src={p.image} alt={nameOf(p)} ratio="3 / 4" pos={p.pos} /> : <span className="tp2-ph tp2-ph-plan">{planEmoji(p)}</span>}
+              {p.image ? <Pic src={p.image} alt={nameOf(p)} ratio="3 / 4" pos={p.pos} ai={p.aiImage} /> : <span className="tp2-ph tp2-ph-plan">{planEmoji(p)}</span>}
             </span>
             <span className="tp2-pc-cap">
               <span className="tp2-pc-tag">{p.label}</span>
@@ -552,7 +563,7 @@ export default function TripPage({ slug }) {
   // 工具箱摘要
   const booked = (d.hotel?.highlights || []).some((h) => /預訂|已訂|訂金|已付|入住/.test(h))
   const hotelShort = d.hotel ? (d.hotel.name || '').replace(/\s+[A-Za-z].*$/, '').trim() : ''
-  const hotelSum = d.hotel ? (booked ? '已預訂' : (hotelShort.length > 10 ? hotelShort.slice(0, 10) : hotelShort) || '住宿資料') : ''
+  const hotelSum = d.hotel ? (d.hotel.sum || (booked ? '已預訂' : (hotelShort.length > 10 ? hotelShort.slice(0, 10) : hotelShort) || '住宿資料')) : ''
   const transSum = (d.transport || [])[0]?.title || '已安排'
 
   // Hero 文字:只顯示名稱、日期、天數、人數、交通(cover 可自訂,否則由標題/摘要推算)
@@ -576,7 +587,7 @@ export default function TripPage({ slug }) {
 
         <header className="tp2-hero" id="tp-top">
           <div className="tp2-herocard">
-            {cov.image && <div className="tp2-heroimg"><Pic src={cov.image} alt={heroTitle} ratio="16 / 9" pos={cov.pos} eager /></div>}
+            {cov.image && <div className="tp2-heroimg"><Pic src={cov.image} alt={heroTitle} ratio="16 / 9" pos={cov.pos} eager ai={cov.aiImage} /></div>}
             <div className="tp2-heroinfo">
               <h1>{heroTitle}</h1>
               {dateline && <p className="tp2-dateline">{dateline}</p>}

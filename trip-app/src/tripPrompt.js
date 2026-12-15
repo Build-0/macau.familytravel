@@ -11,8 +11,10 @@ export const TRIP_PROMPT = `你係旅遊行程編輯。請按以下規則,為我
 - 只用有授權、可轉載嘅真實相片:Wikimedia Commons、官方明確允許使用嘅宣傳相、免費授權圖庫(Unsplash / Pexels / Pixabay)。
 - 每個 image 一定要有 credit:「作者 / 來源,授權(例如 CC BY-SA 4.0)」。
 - 相片唔係該地點本身時(鄰近海灘、示意相),credit 要寫明「示意相片」或「鄰近…」。
-- 優先:該酒店/景點本身嘅外觀、房間、泳池、設施相。唔好用 AI 生成相,唔好用其他地點嘅相冒充。
-- image 要係可直接開啟嘅 https 圖片網址。
+- 優先:該酒店/景點本身嘅外觀、房間、泳池、設施相。
+- AI 生成相 / 示意圖可以用,但一定要加 "aiImage": true(頁面會自動喺左上角標「示意圖」),credit 寫明「AI 生成示意圖」。絕對唔好攞 AI 相或其他地點嘅相冒充商戶/景點實景。
+- image 要係可直接開啟嘅 https 圖片網址;所有 image 都係可替換欄位,日後可以換上原創視覺素材。
+- 顯示比例固定:封面 16:9、地道美食 4:3、度假方案 3:4、時間軸縮圖 1:1,全部自動置中裁切(cover),換相唔使理比例。
 - 同一張相只用一次(封面、每日、項目唔好重複);每日 image 用嚟代表嗰日主題。
 - 標題如果想分兩行,用「｜」分開,例如「深圳親子兩天一夜｜恐龍博物館 × 小梅沙美高梅」。
 - 官方網站相片未獲授權就唔好放,只放連結(links)。
@@ -21,7 +23,7 @@ export const TRIP_PROMPT = `你係旅遊行程編輯。請按以下規則,為我
 {
   "slug": "細階英文-數字-連字號,例如 sz-dino-7k3q(加幾個隨機字,避免被估到)",
   "title": "行程標題",
-  "cover": { "image": "https://…", "credit": "…", "pos": "50% 50%", "ogPos": "50% 50%", "subtitle": "一至兩句介紹", "tags": ["親子", "2 日 1 夜", "深圳"], "accent": "#d9582b(選填:主色,可按目的地配色)", "dark": "#14283f(選填:深色)" },
+  "cover": { "image": "https://…", "credit": "…", "aiImage": false, "pos": "50% 50%", "ogPos": "50% 50%", "subtitle": "一至兩句介紹", "tags": ["親子", "2 日 1 夜", "深圳"], "accent": "#d9582b(選填:主色,可按目的地配色)", "dark": "#14283f(選填:深色)" },
   "summary": [ { "label": "出發地", "value": "澳門" }, { "label": "日期", "value": "待定" } ],
   "checks": [ "出發前仍要確認嘅事項" ],
   "days": [
@@ -31,7 +33,7 @@ export const TRIP_PROMPT = `你係旅遊行程編輯。請按以下規則,為我
       "gallery": [ { "image": "https://…", "credit": "…", "caption": "…" } ],
       "items": [
         { "time": "09:00", "end": "10:00", "kind": "core", "importance": 3, "title": "景點/活動",
-          "text": "簡介", "image": "https://…", "credit": "…", "ratio": "standard",
+          "text": "簡介", "image": "https://…", "credit": "…", "aiImage": false, "ratio": "standard",
           "map": { "q": "地點名稱" }, "links": [ { "label": "官網", "url": "https://…" } ],
           "tips": [ "詳細資料,會收入「詳細資料」" ], "verify": false }
       ]
