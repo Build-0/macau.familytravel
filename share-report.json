@@ -1,5 +1,5 @@
 {
- "builtAt": "2026-12-15T22:59:07.902Z",
+ "builtAt": "2026-12-15T23:52:56.401Z",
  "trips": {
   "sz-dino-7k3q": {
    "images": 6,
@@ -8,9 +8,15 @@
    "og": true
   },
   "yangjiang-xmas-4d3n": {
-   "images": 1,
-   "mirrored": 1,
-   "missingCredit": [],
+   "images": 6,
+   "mirrored": 6,
+   "missingCredit": [
+    "yangjiang-xmas-4d3n.days[0].items[2].image",
+    "yangjiang-xmas-4d3n.days[1].items[0].image",
+    "yangjiang-xmas-4d3n.days[1].items[6].image",
+    "yangjiang-xmas-4d3n.days[2].items[0].image",
+    "yangjiang-xmas-4d3n.days[2].items[6].image"
+   ],
    "og": true
   }
  }
