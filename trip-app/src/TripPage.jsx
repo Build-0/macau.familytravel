@@ -4,9 +4,9 @@ import { watchFreshness } from './freshness.js'
 import { APP_BASE, SITE_BASE } from './site.js'
 import './trip.css'
 
-// 公開行程頁(唔使登入):網址 #/t/<slug>。版面固定,內容全部來自 trips.data(JSON)。
-// 定位:資訊清晰嘅旅行手冊 —— 文字同時間表為主,相片只係點綴(細圖),唔用全幅大圖。
-// 次序:標題+封面 → 摘要(住宿/景點/交通) → 每日時間表 → 交通+地圖 → 酒店 → 預算 → 出發前確認+資料來源
+// 公開行程頁(唔使登入):網址 #/t/<slug>。內容全部來自 trips.data(JSON)。
+// 版面次序:封面 → 每日行程 → 地道美食 → 度假方案 → 旅行工具箱。
+// 定位:家庭旅行 App / 精品旅遊雜誌質感 —— 視覺導向、資訊清晰,唔刪減任何原有資料。
 export const tripSlug = () => {
   const m = window.location.hash.match(/^#\/t\/([^/?]+)/)
   return m ? decodeURIComponent(m[1]) : null
@@ -25,10 +25,9 @@ const osmEmbed = (m) => {
   const d = 0.007
   return `https://www.openstreetmap.org/export/embed.html?bbox=${m.lng - d},${m.lat - d * 0.7},${m.lng + d},${m.lat + d * 0.7}&layer=mapnik&marker=${m.lat},${m.lng}`
 }
-// 圖下面嘅相片說明用精簡版;完整來源(連同「Wikimedia Commons」等)集中放喺「相片來源」
+// 圖下面嘅相片說明用精簡版;完整來源集中放喺「相片來源」
 const shortCredit = (c) => String(c || '').replace(/\s*\/\s*(Wikimedia Commons|Pexels|Unsplash|Pixabay)/i, '')
-// Wikimedia 原圖好大(成 1400px),手機每次入都要慢慢 load 先顯示 → 閃/窒。
-// 按用途縮到合適寬度(封面大啲、縮圖細啲),load 快好多、少好多閃。
+// Wikimedia 原圖好大,按用途縮到合適寬度,load 快好多、少好多閃
 const wikiThumb = (u, w) => {
   if (!u || !/wiki\/Special:FilePath/i.test(u)) return u
   if (/[?&]width=/i.test(u)) return u.replace(/([?&]width=)\d+/i, '$1' + w)
@@ -42,7 +41,7 @@ let mapP
 // 建置時 gen-share.mjs 會將行程相片鏡像到 trip-img/,map.json 係「原網址 → 本站副本」
 const loadImgMap = () => (mapP ||= fetch(BASE + 'trip-img/map.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((m) => { IMGMAP = m }))
 
-// 同一張相只出現一次(封面 → 每日 → 項目 → 酒店 → 交通),重複嘅自動拎走
+// 同一張相只出現一次,重複嘅自動拎走
 function dedupeImages(d) {
   const c = JSON.parse(JSON.stringify(d || {}))
   const seen = new Set()
@@ -62,10 +61,9 @@ function dedupeImages(d) {
 }
 
 // 圖片:先用本站副本 → 失敗退返原網址 → 再失敗顯示柔和底色 + 標題
-// 冇指定 pos 時按相片方向自動揀裁切:直幅放入橫框 → 取偏上;橫幅放入直框 → 取中間
 function Pic({ src, alt, credit, cls = '', ratio, pos, eager }) {
   const [bad, setBad] = useState(false)
-  const ext = wikiThumb(src, eager ? 1000 : 520) // 外部圖縮到合適寬度,手機 load 快、少閃
+  const ext = wikiThumb(src, eager ? 1200 : 640)
   const [cur, setCur] = useState(() => (src && IMGMAP[src] ? BASE + IMGMAP[src] : ext))
   const [auto, setAuto] = useState('')
   const [loaded, setLoaded] = useState(false)
@@ -77,7 +75,6 @@ function Pic({ src, alt, credit, cls = '', ratio, pos, eager }) {
     const ir = im.naturalWidth / im.naturalHeight
     if (slotW && ir < slotW) setAuto('50% 30%')
   }
-  // 防快取 gotcha:圖已喺快取、onLoad 喺掛 handler 前已觸發,就喺掛載後補認
   useEffect(() => {
     const im = imgRef.current
     if (im && im.complete && im.naturalWidth > 0) mark(im)
@@ -102,7 +99,7 @@ const Links = ({ item }) => {
   if (!mu && !ls.length) return null
   return (
     <p className="tp-act">
-      {mu && <a href={mu} target="_blank" rel="noopener noreferrer">地圖 ↗</a>}
+      {mu && <a href={mu} target="_blank" rel="noopener noreferrer">導航 ↗</a>}
       {ls.map((l, i) => <a key={i} href={l.url} target="_blank" rel="noopener noreferrer">{l.label} ↗</a>)}
     </p>
   )
@@ -124,8 +121,7 @@ function Detail({ text, tips, item }) {
   )
 }
 
-// kind: core 核心體驗 | transport 交通 | meal 餐飲 | note 注意事項
-// importance: 3 主要(粗體 + 有相就顯示縮圖) | 2 次要(有相就顯示縮圖) | 1 一般
+// kind: core 核心 | transport 交通 | meal 餐飲 | note 注意
 const importanceOf = (it) => {
   if (it.importance) return it.importance
   if (it.level === 'feature') return 3
@@ -134,62 +130,62 @@ const importanceOf = (it) => {
   return it.image ? 3 : 1
 }
 
-// 時間表一行:左邊時間、右邊活動名稱 + 一兩句說明;有相就放右上角細縮圖(唔佔行高)
+// 時間軸一行:左邊時間、右邊活動名稱 + 一兩句說明;有相就放右上角細縮圖
 function Row({ it }) {
   const imp = importanceOf(it)
   const k = it.kind || 'core'
   const mu = mapUrl(it.map)
-  // 冇提示、說明唔長 → 直接顯示(地圖連結接喺句尾),唔使撳「詳細」
   const inline = !!it.text && it.text.length <= SHORT && !(it.tips && it.tips.length)
   return (
     <li className={'tp-row k-' + k + ' i' + imp}>
       <span className="tp-rt">{it.time}{it.end && <small>– {it.end}</small>}{it.verify && <em className="tp-verify">待確認</em>}</span>
       <div className="tp-rb">
         <h3>{it.icon && <i>{it.icon}</i>}{it.title}</h3>
-        {inline ? <p>{it.text}{mu && <> <a className="tp-ilink" href={mu} target="_blank" rel="noopener noreferrer">地圖 ↗</a></>}{(it.links || []).map((l, i) => <a key={i} className="tp-ilink" href={l.url} target="_blank" rel="noopener noreferrer"> {l.label} ↗</a>)}</p> : <Detail text={it.text && it.text.length > SHORT ? it.text : ''} tips={it.tips} item={it} />}
+        {inline ? <p>{it.text}{mu && <> <a className="tp-ilink" href={mu} target="_blank" rel="noopener noreferrer">導航 ↗</a></>}{(it.links || []).map((l, i) => <a key={i} className="tp-ilink" href={l.url} target="_blank" rel="noopener noreferrer"> {l.label} ↗</a>)}</p> : <Detail text={it.text && it.text.length > SHORT ? it.text : ''} tips={it.tips} item={it} />}
       </div>
       {it.image && imp >= 2 && <Pic src={it.image} alt={it.title} cls="tp-th" ratio="1 / 1" pos={it.pos} />}
     </li>
   )
 }
 
-// 由 "12月21日（一）" 拎出日數同星期,做左邊日曆格
+// 由 "12月21日（一）" 拎出日數同星期
 const parseDate = (s) => {
   const m = String(s || '').match(/(\d{1,2})月(\d{1,2})日(?:（(.)）)?/)
   if (!m) return null
-  return { mon: m[1], day: m[2], wd: m[3] ? '星期' + m[3] : '' }
+  return { mon: m[1], day: m[2], wd: m[3] || '' }
 }
-// 「方案」唔算正式一日,會歸入「度假方案比較」而唔出現喺每日列表
+// 「方案」唔算正式一日,歸入「度假方案」
 const isPlan = (day) => /^\s*方案/.test(day.label || '') || /^\s*方案/.test(day.title || '')
 
-// 每日行程:一行(日曆格 + 標題 + 查看詳細行程 + 箭嘴),撳一下展開當日完整時間表
-function DayRow({ day, n }) {
-  const dt = parseDate(day.date)
-  const sub = day.theme && day.title && day.theme !== day.title ? day.title : ''
-  return (
-    <details className="tp2-day">
-      <summary>
-        <span className="tp2-daybox">
-          {dt ? <><b>{dt.day}</b><small>{dt.wd || (dt.mon + '月')}</small></> : <><b>{n}</b><small>DAY</small></>}
-        </span>
-        <span className="tp2-dayt">
-          <h3>{day.theme || day.title}</h3>
-          <span className="tp2-daysub">查看詳細行程</span>
-        </span>
-        <span className="tp2-chev" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 6 15 12 9 18" /></svg>
-        </span>
-      </summary>
-      <div className="tp2-daybody">
-        {sub && <p className="tp2-dayfull">{sub}</p>}
-        {day.intro && <p className="tp-dayintro">{day.intro}</p>}
-        <ol className="tp-sched">{(day.items || []).map((it, i) => <Row key={i} it={it} />)}</ol>
-      </div>
-    </details>
-  )
+// 餐別前綴 → 由標題拎出(午餐・麻橋飯店 → 午餐)
+const MEALS = '早餐|早飯|早茶|午餐|午飯|中餐|晚餐|晚飯|下午茶|夜宵|宵夜'
+const mealOf = (it) => { const m = String(it.title || '').match(new RegExp('^(' + MEALS + ')')); return m ? m[1] : (it.kind === 'meal' ? '餐飲' : '') }
+// 乾淨名(去餐別前綴 + 括號註)
+const cleanName = (t) => { const s = String(t || '').replace(new RegExp('^(' + MEALS + ')[・:：]?\\s*'), '').replace(/（[^）]*）/g, '').trim(); return s || String(t || '').trim() }
+// 由 tips 拎資訊(營業時間 / 地址 / 人均 / 推薦)
+const pickTip = (it, re) => (it.tips || []).find((t) => re.test(t)) || ''
+// 去開頭標籤(例:「營業時間 10:30」「地址：…」「人均 ¥65」),保留餘下文字(唔好誤咬時間入面嘅冒號)
+const afterLabel = (s, labels) => String(s || '').replace(new RegExp('^\\s*(?:' + labels + ')\\s*[:：]?\\s*'), '').trim()
+const hoursOf = (it) => afterLabel(pickTip(it, /營業|開放|時間/), '營業時間|營業|開放時間|開放|時間')
+const addrOf = (it) => afterLabel(pickTip(it, /地址|位置/), '地址|位置')
+const perCapOf = (it) => afterLabel(pickTip(it, /人均|消費|價位/), '人均消費|人均|消費|價位')
+const recOf = (it) => afterLabel(pickTip(it, /推薦|招牌|必食|必點|名菜/), '推薦菜式|推薦|招牌菜|招牌|必食|必點|名菜')
+// 餐飲項目中「真正有名有址嘅餐廳」
+const isRestaurant = (it) => it.kind === 'meal' && (mapUrl(it.map) || (it.tips || []).some((t) => /地址|營業|人均/.test(t)))
+// 每日行程摘要:優先餐飲 / 重點項目,最多兩個,由實際資料生成
+const dayHighlights = (day) => {
+  const its = day.items || []
+  let pick = its.filter((it) => it.kind === 'meal' || importanceOf(it) >= 3)
+  if (!pick.length) pick = its.filter((it) => it.kind !== 'note' && it.kind !== 'transport')
+  if (!pick.length) pick = its
+  const names = []
+  for (const it of pick) { const n = cleanName(it.title); if (n && !/待定|待確認|待查/.test(n) && !names.includes(n)) names.push(n); if (names.length >= 2) break }
+  return names.join('・')
 }
+// 方案封面冇相時嘅佔位圖示(按主題揀 emoji)
+const planEmoji = (p) => { const s = (p.title || '') + (p.theme || '') + (p.label || ''); if (/溫泉|泉|湯/.test(s)) return '♨️'; if (/動物|長隆|野生|樂園|熊貓/.test(s)) return '🐼'; if (/海|灘|島|漁/.test(s)) return '🏖️'; if (/山|林|谷/.test(s)) return '⛰️'; return '🌴' }
 
-// 細線圖示(資料專區六格)
+// 細線圖示(工具箱)
 const ICONS = {
   food: 'M6 2v7a3 3 0 0 0 3 3v10M6 2v7M9 2v7M12 2v20M18 2c-1.5 0-3 1.5-3 5s1.5 5 3 5v8',
   bed: 'M3 7v11M3 11h18v7M21 18v-5a3 3 0 0 0-3-3h-7v5M7 11.5h.01',
@@ -199,12 +195,15 @@ const ICONS = {
   check: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
 }
 const Ico = ({ k }) => (
-  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[k]} /></svg>
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[k]} /></svg>
+)
+const Chev = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 6 15 12 9 18" /></svg>
 )
 
 const money = (n, cur) => (n == null ? '待查' : (cur || '¥') + n.toLocaleString())
 
-// 出發前確認:真可以撳嘅剔,撳一下打剔、再撳取消,狀態存喺本機(按行程 slug)
+// 出發前確認:真可以撳嘅剔,狀態存喺本機
 function CheckList({ items, storeKey }) {
   const [done, setDone] = useState(() => {
     try { return new Set(JSON.parse(localStorage.getItem(storeKey) || '[]')) } catch { return new Set() }
@@ -233,56 +232,148 @@ function CheckList({ items, storeKey }) {
   )
 }
 
-// 旅行資料專區:六格卡片(餐廳/住宿/交通/費用/方案比較/待辦),撳一格喺下面展開該欄內容
-function InfoZone({ d, days, plans, slug, pending, hasL3, credits, total, unknown, allTbd }) {
+// ── 每日行程:一行(日曆格 + 主題 + 活動亮點 + 箭嘴),撳開展開當日時間軸 ──
+function DayRow({ day, n }) {
+  const dt = parseDate(day.date)
+  const theme = day.theme || day.title
+  const hl = dayHighlights(day)
+  const sub = day.theme && day.title && day.theme !== day.title ? day.title : ''
+  return (
+    <details className="tp2-it">
+      <summary>
+        <span className="tp2-it-d">
+          {dt ? <><b>{dt.day}</b><small>{dt.wd ? '週' + dt.wd : dt.mon + '月'}</small></> : <><b>D{n}</b><small>DAY</small></>}
+        </span>
+        <span className="tp2-it-c">
+          <h3>{theme}</h3>
+          {hl && <p>{hl}</p>}
+        </span>
+        <span className="tp2-it-x" aria-hidden="true"><Chev /></span>
+      </summary>
+      <div className="tp2-it-b">
+        {sub && <p className="tp2-it-full">{sub}</p>}
+        {day.intro && <p className="tp-dayintro">{day.intro}</p>}
+        <ol className="tp-sched">{(day.items || []).map((it, i) => <Row key={i} it={it} />)}</ol>
+      </div>
+    </details>
+  )
+}
+
+// ── 地道美食:橫向滑動相卡,撳一下展開地址/人均/推薦/導航 ──
+function FoodRail({ items }) {
   const [open, setOpen] = useState(null)
-  const panelRef = useRef(null)
-  useEffect(() => {
-    if (open && panelRef.current) panelRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-  }, [open])
-  // 餐廳指南:每日「餐飲」項目中有地圖或地址嗰啲(即真正有名有址嘅餐廳)
-  const restaurants = []
-  days.forEach((day) => (day.items || []).forEach((it) => {
-    if (it.kind === 'meal' && (it.map || (it.tips || []).some((t) => /地址|營業/.test(t)))) restaurants.push({ it, day })
-  }))
+  const ref = useRef(null)
+  useEffect(() => { if (open != null && ref.current) ref.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) }, [open])
+  if (!items.length) return null
+  return (
+    <section className="tp2-sec" id="tp-food">
+      <h2 className="tp2-zh">地道美食</h2>
+      <div className="tp2-rail">
+        {items.map(({ it, day }, i) => {
+          const nm = cleanName(it.title); const meal = mealOf(it); const hrs = hoursOf(it)
+          return (
+            <button key={i} type="button" className={'tp2-fc' + (open === i ? ' on' : '')} aria-expanded={open === i} onClick={() => setOpen((o) => (o === i ? null : i))}>
+              <span className="tp2-fc-img">
+                {it.image ? <Pic src={it.image} alt={nm} ratio="4 / 3" pos={it.pos} /> : <span className="tp2-ph tp2-ph-food">🍽️</span>}
+              </span>
+              <span className="tp2-fc-nm">{nm}<Verify show={it.verify} /></span>
+              <span className="tp2-fc-meta">{day.label || day.theme}{meal ? ' · ' + meal : ''}</span>
+              {hrs && <span className="tp2-fc-hr">🕒 {hrs}</span>}
+            </button>
+          )
+        })}
+      </div>
+      {open != null && (() => {
+        const { it } = items[open]; const addr = addrOf(it), per = perCapOf(it), rec = recOf(it), hrs = hoursOf(it)
+        return (
+          <div className="tp2-fd" ref={ref}>
+            <h3>{cleanName(it.title)}</h3>
+            {it.text && <p className="tp2-fd-desc">{it.text}</p>}
+            <dl className="tp2-info">
+              {hrs && <div><dt>營業時間</dt><dd>{hrs}</dd></div>}
+              {per && <div><dt>人均消費</dt><dd>{per}</dd></div>}
+              {rec && <div><dt>推薦菜式</dt><dd>{rec}</dd></div>}
+              {addr && <div><dt>地址</dt><dd>{addr}</dd></div>}
+            </dl>
+            {(it.tips || []).filter((t) => !/營業|開放|時間|地址|位置|人均|消費|價位|推薦|招牌|必食|必點|名菜/.test(t)).length > 0 &&
+              <ul className="tp2-fd-tips">{(it.tips || []).filter((t) => !/營業|開放|時間|地址|位置|人均|消費|價位|推薦|招牌|必食|必點|名菜/.test(t)).map((t, k) => <li key={k}>{t}</li>)}</ul>}
+            <Links item={it} />
+          </div>
+        )
+      })()}
+    </section>
+  )
+}
+
+// ── 度假方案:並排直幅相卡,撳一下展開完整行程 ──
+function PlanCards({ plans }) {
+  const [open, setOpen] = useState(null)
+  const ref = useRef(null)
+  useEffect(() => { if (open != null && ref.current) ref.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) }, [open])
+  if (!plans.length) return null
+  const nameOf = (p) => (p.title || '').split(/[｜|]/).pop().trim()
+  return (
+    <section className="tp2-sec" id="tp-plans">
+      <h2 className="tp2-zh">度假方案</h2>
+      <div className="tp2-pcs">
+        {plans.map((p, i) => (
+          <button key={i} type="button" className={'tp2-pc' + (open === i ? ' on' : '')} aria-expanded={open === i} onClick={() => setOpen((o) => (o === i ? null : i))}>
+            <span className="tp2-pc-img">
+              {p.image ? <Pic src={p.image} alt={nameOf(p)} ratio="3 / 4" pos={p.pos} /> : <span className="tp2-ph tp2-ph-plan">{planEmoji(p)}</span>}
+            </span>
+            <span className="tp2-pc-cap">
+              <span className="tp2-pc-tag">{p.label}</span>
+              <span className="tp2-pc-nm">{nameOf(p)}</span>
+              {p.theme && <span className="tp2-pc-kw">{p.theme}</span>}
+              {p.date && <span className="tp2-pc-date">{p.date}</span>}
+            </span>
+          </button>
+        ))}
+      </div>
+      {open != null && (() => {
+        const p = plans[open]
+        return (
+          <div className="tp2-pd" ref={ref}>
+            <h3>{p.label}<span>{nameOf(p)}</span><Verify show={p.verify} /></h3>
+            {p.intro && <p className="tp2-pd-intro">{p.intro}</p>}
+            <ol className="tp-sched">{(p.items || []).map((it, k) => <Row key={k} it={it} />)}</ol>
+          </div>
+        )
+      })()}
+    </section>
+  )
+}
+
+// ── 旅行工具箱:兩格一行,圖示 + 名稱 + 實際資料摘要 + 箭嘴 ──
+function Toolkit({ d, slug, restaurants, plans, pending, hasL3, credits, total, unknown, allTbd, hotelSum, transSum }) {
+  const [open, setOpen] = useState(null)
+  const ref = useRef(null)
+  useEffect(() => { if (open && ref.current) ref.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) }, [open])
+  const goto = (id) => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
   const cards = [
-    restaurants.length && { key: 'food', icon: 'food', label: '餐廳指南' },
-    d.hotel && { key: 'hotel', icon: 'bed', label: '住宿資料' },
-    (d.transport || []).length && { key: 'transport', icon: 'car', label: '交通安排' },
-    d.budget && { key: 'budget', icon: 'wallet', label: '旅行費用' },
-    plans.length >= 2 && { key: 'plans', icon: 'branch', label: '度假方案比較' },
-    (pending.length || hasL3) && { key: 'todo', icon: 'check', label: '旅行待辦' },
+    restaurants.length && { key: 'food', icon: 'food', label: '餐廳指南', sum: restaurants.length + '間地道美食', go: 'tp-food' },
+    d.hotel && { key: 'hotel', icon: 'bed', label: '住宿資料', sum: hotelSum },
+    (d.transport || []).length && { key: 'transport', icon: 'car', label: '交通安排', sum: transSum },
+    d.budget && { key: 'budget', icon: 'wallet', label: '旅行費用', sum: total > 0 ? '已知小計 ' + money(total, d.budget.currency) : '待整理' },
+    plans.length >= 1 && { key: 'plans', icon: 'branch', label: '度假方案', sum: plans.length + '個備選目的地', go: 'tp-plans' },
+    (pending.length || hasL3) && { key: 'todo', icon: 'check', label: '旅行待辦', sum: pending.length ? pending.length + '項待完成' : '資料與來源' },
   ].filter(Boolean)
   if (!cards.length) return null
-  const toggle = (k) => setOpen((o) => (o === k ? null : k))
+  const click = (c) => { if (c.go) { goto(c.go); return } setOpen((o) => (o === c.key ? null : c.key)) }
   return (
-    <section className="tp2-zone">
-      <h2 className="tp2-zh">旅行資料專區</h2>
-      <div className="tp2-grid">
+    <section className="tp2-sec">
+      <h2 className="tp2-zh">旅行工具箱</h2>
+      <div className="tp2-tks">
         {cards.map((c) => (
-          <button key={c.key} type="button" className={'tp2-zcard' + (open === c.key ? ' on' : '')} aria-expanded={open === c.key} onClick={() => toggle(c.key)}>
-            <span className="tp2-zico"><Ico k={c.icon} /></span>
-            <span className="tp2-zlab">{c.label}</span>
+          <button key={c.key} type="button" className={'tp2-tk' + (open === c.key ? ' on' : '')} aria-expanded={!c.go && open === c.key} onClick={() => click(c)}>
+            <span className="tp2-tk-i"><Ico k={c.icon} /></span>
+            <span className="tp2-tk-t"><b>{c.label}</b><small>{c.sum}</small></span>
+            <span className="tp2-tk-x"><Chev /></span>
           </button>
         ))}
       </div>
       {open && (
-        <div className="tp2-panel" ref={panelRef}>
-          {open === 'food' && (
-            <div className="tp2-foods">
-              {restaurants.map(({ it, day }, i) => (
-                <div key={i} className="tp2-food">
-                  <div className="tp2-food-h">
-                    <h3>{it.icon && <i>{it.icon}</i>}{it.title}<Verify show={it.verify} /></h3>
-                    <span className="tp2-food-day">{day.label || day.theme}</span>
-                  </div>
-                  {it.text && <p>{it.text}</p>}
-                  {(it.tips || []).length > 0 && <ul className="tp2-food-tips">{it.tips.map((t, k) => <li key={k}>{t}</li>)}</ul>}
-                  <Links item={it} />
-                </div>
-              ))}
-            </div>
-          )}
+        <div className="tp2-panel" ref={ref}>
           {open === 'hotel' && d.hotel && (
             <div className="tp2-block">
               {(() => { const m = d.hotel.name.match(/^(.*?)\s+([A-Za-z].*)$/); return <h3 className="tp2-bh">{m ? m[1] : d.hotel.name}<Verify show={d.hotel.verify} />{m && <small className="tp-en">{m[2]}</small>}</h3> })()}
@@ -307,33 +398,17 @@ function InfoZone({ d, days, plans, slug, pending, hasL3, credits, total, unknow
           )}
           {open === 'budget' && d.budget && (
             <div className="tp2-block">
+              {!allTbd && total > 0 && (
+                <div className="tp2-bignum"><span>已知小計{unknown ? '(未計待查項)' : ''}</span><b>{money(total, d.budget.currency)}</b></div>
+              )}
               {allTbd ? (
                 <ul className="tp-bud">{d.budget.items.map((x, i) => <li key={i}><span>{x.label}</span>{x.note && <small>{x.note}</small>}</li>)}</ul>
               ) : (
                 <table className="tp-table"><tbody>
                   {d.budget.items.map((x, i) => (<tr key={i}><td>{x.label}{x.note && <small>{x.note}</small>}</td><td className={x.amount == null ? 'na' : ''}>{money(x.amount, d.budget.currency)}</td></tr>))}
-                  {total > 0 && <tr className="sum"><td>已知小計{unknown ? '(未計「待查」項目)' : ''}</td><td>{money(total, d.budget.currency)}</td></tr>}
                 </tbody></table>
               )}
               {d.budget.note && <p className="tp-note">{d.budget.note}</p>}
-            </div>
-          )}
-          {open === 'plans' && (
-            <div className="tp2-plans">
-              {plans.map((p, i) => {
-                const nm = (p.title || '').split(/[｜|]/).pop()
-                return (
-                  <div key={i} className="tp2-plan">
-                    <div className="tp2-plan-h">
-                      <span className="tp2-plan-tag">{p.label}</span>
-                      <h3>{nm}</h3>
-                      {p.theme && <span className="tp2-plan-sub">{p.theme}</span>}
-                    </div>
-                    {p.intro && <p className="tp2-plan-intro">{p.intro}</p>}
-                    <ol className="tp-sched">{(p.items || []).map((it, k) => <Row key={k} it={it} />)}</ol>
-                  </div>
-                )
-              })}
             </div>
           )}
           {open === 'todo' && (
@@ -352,13 +427,12 @@ function InfoZone({ d, days, plans, slug, pending, hasL3, credits, total, unknow
 }
 
 export default function TripPage({ slug }) {
-  const [st, setSt] = useState({ s: 'loading' }) // loading | ok | missing | error
+  const [st, setSt] = useState({ s: 'loading' })
   const [tick, setTick] = useState(0)
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     let alive = true
-    // 快取優先:上次睇過嘅行程即時出,唔使等網絡
     let hadCache = false
     try {
       const c = localStorage.getItem('trip:' + slug)
@@ -369,7 +443,6 @@ export default function TripPage({ slug }) {
       let last = ''
       for (let a = 0; a < 3; a++) {
         try {
-          // 匿名用戶只見到已發布行程;登入嘅主人亦見到自己嘅草稿(RLS 控制)
           const [{ data, error }] = await Promise.all([
             supabase.from('trips').select('slug,title,data,updated_at,published').eq('slug', slug).maybeSingle(),
             loadImgMap(),
@@ -384,13 +457,11 @@ export default function TripPage({ slug }) {
         } catch (e) { last = e.message }
         if (a < 2) await new Promise((r) => setTimeout(r, 900 * (a + 1)))
       }
-      // 有快取就保留住上次內容,唔好突然變錯誤畫面
       if (alive && !hadCache) setSt({ s: 'error', msg: last })
     })()
     return () => { alive = false }
   }, [slug, tick])
 
-  // 統一更新提示:呢個行程喺 Supabase 有改動(updated_at 變)就彈「有新版本」
   useEffect(() => watchFreshness(async () => {
     const { data } = await supabase.from('trips').select('updated_at').eq('slug', slug).eq('published', true).maybeSingle()
     return data ? { sig: data.updated_at, time: data.updated_at } : null
@@ -412,9 +483,7 @@ export default function TripPage({ slug }) {
 
   const cov = d.cover || {}
   const days = d.days || []
-  // 標題有「｜」就分做小標 + 主標
   const tparts = trip.title.split(/\s*[｜|]\s*/)
-  // 分享用靜態預覽頁(有封面圖預覽卡),人打開會自動跳返呢頁
   const url = SITE_BASE + 't/' + slug + '/'
   const share = async () => {
     if (navigator.share) { try { await navigator.share({ title: trip.title, url }); return } catch { /* 取消 */ } }
@@ -427,24 +496,33 @@ export default function TripPage({ slug }) {
   const unknown = (d.budget?.items || []).some((x) => x.amount == null)
   const allTbd = d.budget && d.budget.items.every((x) => x.amount == null)
   const pending = [...(d.checks || []), ...(d.summary || []).filter((s) => isTbd(s.value)).map((s) => `${s.label}:${s.value}`)]
-  // 相片來源清單(完整授權資訊)
   const credits = []
   const addCr = (where, o) => { if (o && o.image && o.credit) credits.push({ where, credit: o.credit }) }
   addCr('封面', cov)
-  days.forEach((day, i) => { addCr(`Day ${i + 1}`, day); (day.items || []).forEach((it) => addCr(`Day ${i + 1}・${it.title}`, it)) })
+  days.forEach((day, i) => { addCr(day.label || `Day ${i + 1}`, day); (day.items || []).forEach((it) => addCr(`${day.label || 'Day ' + (i + 1)}・${it.title}`, it)) })
   addCr('酒店', d.hotel)
   ;(d.transport || []).forEach((t) => addCr(`交通・${t.title}`, t))
   const hasL3 = (d.tips || []).length > 0 || (d.links || []).length > 0 || (d.sources || []).length > 0 || credits.length > 0
-  // 每個行程可以有自己嘅主色(cover.accent),冇寫就用預設
+
+  // 配色:預設深森林綠;逐個行程仍可用 cover.accent / cover.dark 自訂
   const theme = {}
   if (cov.accent) theme['--coral'] = cov.accent
   if (cov.dark) theme['--navy'] = cov.dark
-  // 每日行程只列正式日子;「方案 A/B」歸入資料專區「度假方案比較」
+
+  // 每日行程只列正式日子;「方案 A/B」歸入「度假方案」
   const realDays = days.filter((x) => !isPlan(x))
   const plans = days.filter(isPlan)
-  // Hero 文字:cover 可自訂(kicker/heroTitle/dateline/metaLine),冇就由標題同摘要推算
+  // 餐廳(地道美食)由正式日子嘅餐飲項目收集
+  const restaurants = []
+  realDays.forEach((day) => (day.items || []).forEach((it) => { if (isRestaurant(it)) restaurants.push({ it, day }) }))
+  // 工具箱摘要
+  const booked = (d.hotel?.highlights || []).some((h) => /預訂|已訂|訂金|已付|入住/.test(h))
+  const hotelShort = d.hotel ? (d.hotel.name || '').replace(/\s+[A-Za-z].*$/, '').trim() : ''
+  const hotelSum = d.hotel ? (booked ? '已預訂' : (hotelShort.length > 10 ? hotelShort.slice(0, 10) : hotelShort) || '住宿資料') : ''
+  const transSum = (d.transport || [])[0]?.title || '已安排'
+
+  // Hero 文字:只顯示名稱、日期、天數、人數、交通(cover 可自訂,否則由標題/摘要推算)
   const sumVal = (re) => (d.summary || []).find((s) => re.test(s.label))?.value
-  const kicker = cov.kicker || ''
   const heroTitle = cov.heroTitle || (tparts.length > 1 ? tparts[0] : trip.title)
   const dateVal = sumVal(/日期/)
   const dateline = cov.dateline || (dateVal && !isTbd(dateVal) ? dateVal : '') || (tparts.length > 1 ? tparts.slice(1).join(' · ') : '')
@@ -463,27 +541,31 @@ export default function TripPage({ slug }) {
         </div>
 
         <header className="tp2-hero" id="tp-top">
-          {cov.image && <Pic src={cov.image} alt={heroTitle} cls="tp2-cover" ratio="16 / 9" pos={cov.pos} credit={cov.credit} eager />}
           <div className="tp2-herocard">
-            {kicker && <span className="tp2-kick">{kicker}</span>}
-            <h1>{heroTitle}</h1>
-            {dateline && <p className="tp2-dateline">{dateline}</p>}
-            {metaLine && <p className="tp2-metaline">{metaLine}</p>}
-            {cov.tags && cov.tags.length > 0 && <div className="tp2-herotags">{cov.tags.map((t) => <span key={t}>{t}</span>)}</div>}
+            {cov.image && <div className="tp2-heroimg"><Pic src={cov.image} alt={heroTitle} ratio="16 / 9" pos={cov.pos} eager /></div>}
+            <div className="tp2-heroinfo">
+              <h1>{heroTitle}</h1>
+              {dateline && <p className="tp2-dateline">{dateline}</p>}
+              {metaLine && <p className="tp2-metaline">{metaLine}</p>}
+              {cov.image && cov.credit && <p className="tp2-herocredit">圖:{shortCredit(cov.credit)}</p>}
+            </div>
           </div>
-          {cov.subtitle && <p className="tp2-lead">{cov.subtitle}</p>}
         </header>
 
         {realDays.length > 0 && (
           <section className="tp2-sec">
             <h2 className="tp2-zh">每日行程</h2>
-            <div className="tp2-days">
+            <div className="tp2-its">
               {realDays.map((day, i) => <DayRow key={i} day={day} n={i + 1} />)}
             </div>
           </section>
         )}
 
-        <InfoZone d={d} days={days} plans={plans} slug={slug} pending={pending} hasL3={hasL3} credits={credits} total={total} unknown={unknown} allTbd={allTbd} />
+        <FoodRail items={restaurants} />
+
+        <PlanCards plans={plans} />
+
+        <Toolkit d={d} slug={slug} restaurants={restaurants} plans={plans} pending={pending} hasL3={hasL3} credits={credits} total={total} unknown={unknown} allTbd={allTbd} hotelSum={hotelSum} transSum={transSum} />
 
         <footer className="tp2-foot">
           <p>票價、班次、開放時間可能更改,出發前請以官方公告為準。</p>
