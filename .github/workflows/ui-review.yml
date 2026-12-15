@@ -1,0 +1,84 @@
+name: UI Review Screenshots
+
+# 自動 UI 視覺驗收:每次「Build trips」成功部署後,開正式網站截取 390/430px 手機渲染畫面,
+# 推去 ui-review 分支(orphan,force-push,唔會再觸發部署),供 ChatGPT 長期設計審查。
+# 亦可手動觸發(workflow_dispatch)重新截圖。
+on:
+  workflow_run:
+    workflows: ["Build trips"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ui-review
+  cancel-in-progress: true
+
+jobs:
+  # 閘:手動一定做;自動就只喺線上部署版本(share-manifest hash)有變先做,避免 15 分鐘 cron 空跑重複截圖
+  gate:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.g.outputs.go }}
+    steps:
+      - id: g
+        run: |
+          LIVE=$(curl -fsS "https://build-0.github.io/macau.familytravel/share-manifest.json" | jq -r .hash 2>/dev/null) || LIVE=""
+          PREV=$(curl -fsS "https://raw.githubusercontent.com/${{ github.repository }}/ui-review/latest/manifest.json" | jq -r .deploy 2>/dev/null) || PREV=""
+          echo "線上 deploy=$LIVE / 上次截圖 deploy=$PREV / 事件=${{ github.event_name }}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ -z "$PREV" ] || [ "$LIVE" != "$PREV" ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=false(部署版本無變,略過)" ; echo "go=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  shots:
+    needs: gate
+    if: ${{ needs.gate.outputs.go == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安裝中文(Noto CJK)同 Emoji 字體,避免方格豆腐
+        run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk fonts-noto-color-emoji
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 讀取 Supabase 公開設定(只用嚟揀最新行程 slug)
+        id: supa
+        run: |
+          echo "url=$(grep -oP "SUPABASE_URL\s*=\s*'\K[^']+" trip-app/src/supabase.js)" >> "$GITHUB_OUTPUT"
+          echo "::add-mask::$(grep -oP "SUPABASE_ANON_KEY\s*=\s*'\K[^']+" trip-app/src/supabase.js)"
+          echo "key=$(grep -oP "SUPABASE_ANON_KEY\s*=\s*'\K[^']+" trip-app/src/supabase.js)" >> "$GITHUB_OUTPUT"
+
+      - name: 安裝 Playwright + Chromium
+        working-directory: ui-review
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+
+      - name: 截圖(390 / 430px,首屏 + 完整長頁)
+        working-directory: ui-review
+        env:
+          SITE_BASE: https://build-0.github.io/macau.familytravel/
+          SUPABASE_URL: ${{ steps.supa.outputs.url }}
+          SUPABASE_ANON_KEY: ${{ steps.supa.outputs.key }}
+          REPO: ${{ github.repository }}
+          OUT_DIR: ${{ runner.temp }}/uiout/latest
+        run: node screenshot.mjs
+
+      - name: 推送去 ui-review 分支(orphan + force,固定路徑,唔會觸發部署)
+        working-directory: ${{ runner.temp }}/uiout
+        run: |
+          git init -q
+          git checkout -q -b ui-review
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "UI 截圖 @ $(date -u +%FT%TZ)"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:ui-review
