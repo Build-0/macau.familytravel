@@ -100,8 +100,9 @@ async function main() {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(t.title)}</title>
 <meta name="description" content="${esc(desc)}">
+<link rel="icon" href="/macau.familytravel/icon-32.png" sizes="32x32" type="image/png">
 <meta property="og:type" content="article">
-<meta property="og:site_name" content="我們這一家">
+<meta property="og:site_name" content="玩家">
 <meta property="og:title" content="${esc(t.title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(page)}">
