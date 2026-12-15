@@ -91,7 +91,8 @@ function Pic({ src, alt, credit, cls = '', ratio, pos, eager }) {
   )
 }
 
-const Verify = ({ show }) => (show ? <em className="tp-verify">待確認</em> : null)
+// 細狀態標籤(只用於真正「待定/待訂」嘅安排狀態,唔用於資料核實)
+const Status = ({ it }) => { const s = statusOf(it); return s ? <em className="tp-status">{s}</em> : null }
 
 const Links = ({ item }) => {
   const mu = mapUrl(item.map)
@@ -105,22 +106,6 @@ const Links = ({ item }) => {
   )
 }
 
-// 「詳細」:較長介紹、注意事項、連結全部收埋,撳開先見
-const SHORT = 44
-function Detail({ text, tips, item }) {
-  const mu = mapUrl(item.map)
-  const ls = item.links || []
-  if (!text && !(tips && tips.length) && !mu && !ls.length) return null
-  return (
-    <details className="tp-more">
-      <summary>詳細</summary>
-      {text && <p>{text}</p>}
-      {tips && tips.length > 0 && <ul>{tips.map((t, i) => <li key={i}>{t}</li>)}</ul>}
-      <Links item={item} />
-    </details>
-  )
-}
-
 // kind: core 核心 | transport 交通 | meal 餐飲 | note 注意
 const importanceOf = (it) => {
   if (it.importance) return it.importance
@@ -130,18 +115,25 @@ const importanceOf = (it) => {
   return it.image ? 3 : 1
 }
 
-// 時間軸一行:左邊時間、右邊活動名稱 + 一兩句說明;有相就放右上角細縮圖
+// 時間軸一行:左邊時間、右邊活動名稱 + 說明 + 細線圖標資訊(營業時間/費用/地址);有相放右上角細縮圖。
+// 已安排嘅項目唔標狀態;只有標題/說明真係「待定」先顯示細狀態(見 statusOf)。
 function Row({ it }) {
   const imp = importanceOf(it)
   const k = it.kind || 'core'
-  const mu = mapUrl(it.map)
-  const inline = !!it.text && it.text.length <= SHORT && !(it.tips && it.tips.length)
+  const status = statusOf(it)
+  // 標題如果已經用括號寫咗狀態(例「午餐（待定）」),就剝走括號,淨係靠細標籤顯示,唔好重複
+  const dispTitle = (status ? String(it.title || '').replace(/[（(][^）)]*(待定|待確認|待查|未定|待決定|待安排|待訂|二擇一)[^）)]*[）)]/g, '').trim() : String(it.title || '')) || String(it.title || '')
+  const desc = dedupText(it.text, it.title)
+  const tips = restTips(it)
   return (
     <li className={'tp-row k-' + k + ' i' + imp}>
-      <span className="tp-rt">{it.time}{it.end && <small>– {it.end}</small>}{it.verify && <em className="tp-verify">待確認</em>}</span>
+      <span className="tp-rt">{it.time}{it.end && <small>– {it.end}</small>}</span>
       <div className="tp-rb">
-        <h3>{it.icon && <i>{it.icon}</i>}{it.title}</h3>
-        {inline ? <p>{it.text}{mu && <> <a className="tp-ilink" href={mu} target="_blank" rel="noopener noreferrer">導航 ↗</a></>}{(it.links || []).map((l, i) => <a key={i} className="tp-ilink" href={l.url} target="_blank" rel="noopener noreferrer"> {l.label} ↗</a>)}</p> : <Detail text={it.text && it.text.length > SHORT ? it.text : ''} tips={it.tips} item={it} />}
+        <h3>{it.icon && <i>{it.icon}</i>}{dispTitle}{status && <em className="tp-status">{status}</em>}</h3>
+        {desc && <p>{desc}</p>}
+        <InfoList it={it} />
+        {tips.length > 0 && <div className="tp-tips">{tips.map((t, i) => <p key={i}>{t}</p>)}</div>}
+        <Links item={it} />
       </div>
       {it.image && imp >= 2 && <Pic src={it.image} alt={it.title} cls="tp-th" ratio="1 / 1" pos={it.pos} />}
     </li>
@@ -172,6 +164,50 @@ const perCapOf = (it) => afterLabel(pickTip(it, /人均|消費|價位/), '人均
 const recOf = (it) => afterLabel(pickTip(it, /推薦|招牌|必食|必點|名菜/), '推薦菜式|推薦|招牌菜|招牌|必食|必點|名菜')
 // 餐飲項目中「真正有名有址嘅餐廳」
 const isRestaurant = (it) => it.kind === 'meal' && (mapUrl(it.map) || (it.tips || []).some((t) => /地址|營業|人均/.test(t)))
+
+// 行程「安排狀態」:只有真正未定/未訂/待行動先顯示;已選定項目唔標狀態。
+// 注意:同「資料核實(verify)」分開 —— verify 淨係代表未向商戶核實營業時間等,唔喺度顯示。
+const statusOf = (it) => {
+  const s = String(it.title || '') + ' ' + String(it.text || '')
+  const m = s.match(/待預訂|未預訂|待決定|待確定|待安排|待定|未定|待查|待確認/)
+  return m ? (m[0] === '未定' ? '待定' : m[0]) : ''
+}
+// 去重複描述(req 6):說明同標題完全一樣 → 唔顯示;說明開頭係「標題 + 標點」嘅回響 → 剝走開頭,只留有資訊嘅餘下部分
+const norm = (s) => String(s || '').replace(/[①-⓿]/g, '').replace(/\s+/g, '').replace(/[。.!！,，、]+$/, '')
+const dedupText = (text, title) => {
+  const raw = String(text || '').trim()
+  if (!raw) return ''
+  const nt = norm(raw)
+  const titles = [norm(cleanName(title)), norm(title)].filter((x) => x && x.length >= 2)
+  for (const tt of titles) { if (nt === tt) return '' }        // 完全重複
+  for (const tt of titles) {
+    if (!nt.startsWith(tt)) continue
+    let i = 0, matched = 0
+    while (i < raw.length && matched < tt.length) { if (!/[\s，,。.、:：]/.test(raw[i])) matched++; i++ }
+    if (i < raw.length && /[，,。.、:：\-–]/.test(raw[i])) {     // 標題之後緊接標點先當回響
+      while (i < raw.length && /[\s，,。.、:：\-–]/.test(raw[i])) i++
+      const rest = raw.slice(i).trim()
+      if (rest) return rest
+    }
+  }
+  return raw
+}
+// 一組細線圖標資訊行(營業時間 🕒 / 費用 💰 / 推薦 ★ / 地址 📍)
+function InfoList({ it, col }) {
+  const hrs = hoursOf(it), per = perCapOf(it), rec = recOf(it), addr = addrOf(it)
+  if (!hrs && !per && !rec && !addr) return null
+  return (
+    <div className={'tp-info' + (col ? ' tp-info-col' : '')}>
+      {hrs && <span className="tp-info-l"><Ico k="clock" />{hrs}</span>}
+      {per && <span className="tp-info-l"><Ico k="wallet" />{per}</span>}
+      {rec && <span className="tp-info-l"><Ico k="star" />{rec}</span>}
+      {addr && <span className="tp-info-l"><Ico k="pin" />{addr}</span>}
+    </div>
+  )
+}
+// 已被 InfoList 吸收嘅 tips 唔再重複顯示;淨低先當「提示」逐行列(唔用項目符號)
+const INFO_RE = /營業|開放|時間|地址|位置|人均|消費|價位|推薦|招牌|必食|必點|名菜/
+const restTips = (it) => (it.tips || []).filter((t) => !INFO_RE.test(t))
 // 每日行程摘要:優先餐飲 / 重點項目,最多兩個,由實際資料生成
 const dayHighlights = (day) => {
   const its = day.items || []
@@ -193,6 +229,9 @@ const ICONS = {
   wallet: 'M3 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3M3 7h16a2 2 0 0 1 2 2v2h-5a2 2 0 0 0 0 4h5M16 13h.01',
   branch: 'M6 3v12M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 6a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 0a9 9 0 0 1-9 9',
   check: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
+  clock: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
+  pin: 'M12 21s7-5.686 7-11a7 7 0 1 0-14 0c0 5.314 7 11 7 11zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+  star: 'M12 3.2l2.6 5.27 5.82.85-4.21 4.1.99 5.79L12 16.98l-5.2 2.73.99-5.79-4.21-4.1 5.82-.85z',
 }
 const Ico = ({ k }) => (
   <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[k]} /></svg>
@@ -276,27 +315,22 @@ function FoodRail({ items }) {
               <span className="tp2-fc-img">
                 {it.image ? <Pic src={it.image} alt={nm} ratio="4 / 3" pos={it.pos} /> : <span className="tp2-ph tp2-ph-food">🍽️</span>}
               </span>
-              <span className="tp2-fc-nm">{nm}<Verify show={it.verify} /></span>
+              <span className="tp2-fc-nm">{nm}<Status it={it} /></span>
               <span className="tp2-fc-meta">{day.label || day.theme}{meal ? ' · ' + meal : ''}</span>
-              {hrs && <span className="tp2-fc-hr">🕒 {hrs}</span>}
+              {hrs && <span className="tp2-fc-hr"><Ico k="clock" />{hrs}</span>}
             </button>
           )
         })}
       </div>
       {open != null && (() => {
-        const { it } = items[open]; const addr = addrOf(it), per = perCapOf(it), rec = recOf(it), hrs = hoursOf(it)
+        const { it } = items[open]; const tips = restTips(it)
+        const desc = dedupText(it.text, it.title)
         return (
           <div className="tp2-fd" ref={ref}>
-            <h3>{cleanName(it.title)}</h3>
-            {it.text && <p className="tp2-fd-desc">{it.text}</p>}
-            <dl className="tp2-info">
-              {hrs && <div><dt>營業時間</dt><dd>{hrs}</dd></div>}
-              {per && <div><dt>人均消費</dt><dd>{per}</dd></div>}
-              {rec && <div><dt>推薦菜式</dt><dd>{rec}</dd></div>}
-              {addr && <div><dt>地址</dt><dd>{addr}</dd></div>}
-            </dl>
-            {(it.tips || []).filter((t) => !/營業|開放|時間|地址|位置|人均|消費|價位|推薦|招牌|必食|必點|名菜/.test(t)).length > 0 &&
-              <ul className="tp2-fd-tips">{(it.tips || []).filter((t) => !/營業|開放|時間|地址|位置|人均|消費|價位|推薦|招牌|必食|必點|名菜/.test(t)).map((t, k) => <li key={k}>{t}</li>)}</ul>}
+            <h3>{cleanName(it.title)}<Status it={it} /></h3>
+            {desc && <p className="tp2-fd-desc">{desc}</p>}
+            <InfoList it={it} col />
+            {tips.length > 0 && <div className="tp-tips">{tips.map((t, k) => <p key={k}>{t}</p>)}</div>}
             <Links item={it} />
           </div>
         )
@@ -334,7 +368,7 @@ function PlanCards({ plans }) {
         const p = plans[open]
         return (
           <div className="tp2-pd" ref={ref}>
-            <h3>{p.label}<span>{nameOf(p)}</span><Verify show={p.verify} /></h3>
+            <h3>{p.label}<span>{nameOf(p)}</span><Status it={p} /></h3>
             {p.intro && <p className="tp2-pd-intro">{p.intro}</p>}
             <ol className="tp-sched">{(p.items || []).map((it, k) => <Row key={k} it={it} />)}</ol>
           </div>
@@ -376,7 +410,7 @@ function Toolkit({ d, slug, restaurants, plans, pending, hasL3, credits, total, 
         <div className="tp2-panel" ref={ref}>
           {open === 'hotel' && d.hotel && (
             <div className="tp2-block">
-              {(() => { const m = d.hotel.name.match(/^(.*?)\s+([A-Za-z].*)$/); return <h3 className="tp2-bh">{m ? m[1] : d.hotel.name}<Verify show={d.hotel.verify} />{m && <small className="tp-en">{m[2]}</small>}</h3> })()}
+              {(() => { const m = d.hotel.name.match(/^(.*?)\s+([A-Za-z].*)$/); return <h3 className="tp2-bh">{m ? m[1] : d.hotel.name}<Status it={d.hotel} />{m && <small className="tp-en">{m[2]}</small>}</h3> })()}
               {d.hotel.text && <p className="tp2-bp">{d.hotel.text}</p>}
               {(d.hotel.highlights || []).length > 0 && <ul className="tp-bul">{d.hotel.highlights.map((h, i) => <li key={i}>{h}</li>)}</ul>}
               {osmEmbed(d.hotel.map) && <iframe className="tp-map" title="酒店位置" loading="lazy" src={osmEmbed(d.hotel.map)} />}
@@ -388,7 +422,7 @@ function Toolkit({ d, slug, restaurants, plans, pending, hasL3, credits, total, 
             <div className="tp2-block">
               {(d.transport || []).map((t, i) => (
                 <div key={i} className="tp2-tr">
-                  <h3 className="tp2-bh">{t.title}<Verify show={t.verify} /></h3>
+                  <h3 className="tp2-bh">{t.title}<Status it={t} /></h3>
                   {t.text && <p className="tp2-bp">{t.text}</p>}
                   {t.steps && <ol className="tp2-steps">{t.steps.map((s, k) => <li key={k}>{s}</li>)}</ol>}
                   <Links item={t} />
@@ -568,7 +602,7 @@ export default function TripPage({ slug }) {
         <Toolkit d={d} slug={slug} restaurants={restaurants} plans={plans} pending={pending} hasL3={hasL3} credits={credits} total={total} unknown={unknown} allTbd={allTbd} hotelSum={hotelSum} transSum={transSum} />
 
         <footer className="tp2-foot">
-          <p>票價、班次、開放時間可能更改,出發前請以官方公告為準。</p>
+          <p>營業時間、票價、班次及開放時間或有變動,部分資料未向商戶逐一核實,出發前請以商戶或官方最新公告為準。</p>
           {trip.updated_at && <p>更新於 {new Date(trip.updated_at).toLocaleDateString('zh-HK')}</p>}
         </footer>
       </div>
