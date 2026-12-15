@@ -263,3 +263,104 @@
   .tl-grid { grid-template-columns: 1fr; }
   .tl-hd h1 { font-size: 26px; }
 }
+
+/* ═══════════ 新版行程頁 tp2:封面主色卡 + 每日可展開 + 資料專區六格 ═══════════ */
+.tp2-wrap { max-width: 760px; margin: 0 auto; padding: 0 16px calc(36px + env(safe-area-inset-bottom)); }
+.tp2-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0 2px; }
+.tp2-home { display: inline-flex; align-items: center; border: 1px solid var(--line); background: var(--card); color: var(--soft); font-size: 14px; font-weight: 700; padding: 6px 13px; border-radius: 99px; text-decoration: none; white-space: nowrap; }
+
+/* Hero:封面相(有就顯示)+ 深色主色卡 */
+.tp2-hero { padding: 8px 0 2px; }
+.tp2-cover { margin-bottom: 12px; }
+.tp2-cover .tp-img { border-radius: 16px; }
+.tp2-cover figcaption { font-size: 11.5px; margin-top: 5px; }
+.tp2-herocard { background: var(--navy); border-radius: 18px; padding: 22px 20px; color: #fff; }
+.tp2-kick { display: block; font-size: 12.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--coral); margin-bottom: 8px; }
+.tp2-herocard h1 { font-family: var(--serif); font-size: 30px; font-weight: 800; line-height: 1.22; color: #fff; text-wrap: balance; }
+.tp2-dateline { margin-top: 12px !important; font-size: 16px; font-weight: 700; color: rgba(255,255,255,.92); }
+.tp2-metaline { margin-top: 4px !important; font-size: 14.5px; color: rgba(255,255,255,.72); line-height: 1.55; }
+.tp2-herotags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
+.tp2-herotags span { font-size: 12.5px; font-weight: 700; color: #fff; border: 1px solid rgba(255,255,255,.4); padding: 2px 11px; border-radius: 99px; }
+.tp2-lead { margin-top: 14px !important; font-size: 15px; line-height: 1.65; color: var(--soft); }
+
+/* 區段標題 */
+.tp2-sec, .tp2-zone { margin-top: 26px; }
+.tp2-zh { font-family: var(--serif); font-size: 19px; font-weight: 800; color: var(--ink); margin: 0 0 12px; display: flex; align-items: center; }
+.tp2-zh::before { content: ''; display: inline-block; width: 4px; height: 17px; background: var(--coral); border-radius: 2px; margin-right: 9px; }
+
+/* 每日行程:可展開列 */
+.tp2-days { display: flex; flex-direction: column; gap: 10px; }
+.tp2-day { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.tp2-day > summary { display: flex; align-items: center; gap: 13px; padding: 13px 15px; cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent; }
+.tp2-day > summary::-webkit-details-marker { display: none; }
+.tp2-daybox { flex: none; width: 52px; height: 52px; border-radius: 12px; background: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.tp2-daybox b { font-family: var(--serif); font-size: 22px; font-weight: 800; color: var(--ink); }
+.tp2-daybox small { font-size: 11px; color: var(--mute); margin-top: 3px; font-weight: 700; }
+.tp2-dayt { flex: 1 1 auto; min-width: 0; }
+.tp2-dayt h3 { font-family: var(--serif); font-size: 17px; font-weight: 800; line-height: 1.35; color: var(--ink); }
+.tp2-daysub { display: block; font-size: 13px; color: var(--mute); margin-top: 3px; }
+.tp2-chev { flex: none; color: var(--mute); display: flex; transition: transform .22s ease; }
+.tp2-day[open] .tp2-chev { transform: rotate(90deg); }
+.tp2-day[open] .tp2-daysub { color: var(--coral); }
+.tp2-daybody { padding: 2px 15px 15px; }
+.tp2-dayfull { font-size: 14px; color: var(--mute); margin: 0 0 2px !important; }
+.tp2-day .tp-sched { margin-top: 10px; }
+
+/* 資料專區:六格卡 */
+.tp2-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tp2-zcard { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 15px 15px 14px; cursor: pointer; font: inherit; text-align: left; color: var(--ink); transition: border-color .15s ease, box-shadow .15s ease; }
+.tp2-zcard:hover { box-shadow: 0 5px 14px rgba(23,31,44,.07); }
+.tp2-zico { color: var(--coral); display: flex; }
+.tp2-zlab { font-family: var(--serif); font-size: 16px; font-weight: 800; }
+.tp2-zcard.on { border-color: var(--coral); box-shadow: 0 0 0 1px var(--coral) inset; }
+
+/* 展開面板 */
+.tp2-panel { margin-top: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; scroll-margin-top: 12px; }
+.tp2-block > :first-child { margin-top: 0; }
+.tp2-bh { font-family: var(--serif); font-size: 17px; font-weight: 800; color: var(--ink); line-height: 1.4; }
+.tp2-bp { font-size: 14.5px; color: var(--soft); margin-top: 4px !important; line-height: 1.6; }
+
+/* 餐廳指南 */
+.tp2-foods { display: flex; flex-direction: column; }
+.tp2-food + .tp2-food { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 14px; }
+.tp2-food-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.tp2-food-h h3 { font-family: var(--serif); font-size: 16.5px; font-weight: 800; color: var(--ink); line-height: 1.4; }
+.tp2-food-h h3 i { font-style: normal; margin-right: 5px; }
+.tp2-food-day { flex: none; font-size: 12px; font-weight: 700; color: var(--coral); background: #f0ece1; padding: 2px 9px; border-radius: 99px; white-space: nowrap; }
+.tp2-food > p { font-size: 14px; color: var(--soft); margin-top: 4px; line-height: 1.55; }
+.tp2-food-tips { margin: 7px 0 0; padding-left: 18px; font-size: 13.5px; color: var(--soft); line-height: 1.6; }
+.tp2-food-tips li { margin-bottom: 2px; }
+.tp2-food-tips li::marker { color: var(--coral); }
+.tp2-food .tp-act { margin-top: 6px !important; }
+
+/* 交通 */
+.tp2-tr + .tp2-tr { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
+.tp2-steps { margin: 6px 0 0; padding-left: 20px; font-size: 14px; color: var(--soft); line-height: 1.6; }
+
+/* 度假方案比較 */
+.tp2-plans { display: flex; flex-direction: column; gap: 16px; }
+.tp2-plan { border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px 14px; background: var(--paper); }
+.tp2-plan-h { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.tp2-plan-tag { font-size: 12.5px; font-weight: 800; letter-spacing: .04em; color: #fff; background: var(--coral); padding: 2px 10px; border-radius: 99px; }
+.tp2-plan-h h3 { font-family: var(--serif); font-size: 18px; font-weight: 800; color: var(--ink); }
+.tp2-plan-sub { font-size: 13px; color: var(--mute); }
+.tp2-plan-intro { font-size: 14px; color: var(--soft); margin-top: 8px !important; line-height: 1.6; }
+.tp2-plan .tp-sched { margin-top: 10px; background: var(--card); }
+
+/* 面板內沿用舊有 tp- 元件 */
+.tp2-panel .tp-bul { margin-top: 0; }
+.tp2-panel .tp-map { margin-top: 10px; }
+.tp2-panel .tp-acc:first-of-type { border-top: 1px solid var(--line); margin-top: 8px; }
+
+/* Footer */
+.tp2-foot { margin-top: 30px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--mute); line-height: 1.8; text-align: center; }
+
+/* 平板/桌面:加闊;資料專區三格;方案比較並排 */
+@media (min-width: 720px) {
+  .tp2-wrap { max-width: 880px; padding-left: 24px; padding-right: 24px; }
+  .tp2-herocard { padding: 28px 26px; }
+  .tp2-herocard h1 { font-size: 36px; }
+  .tp2-grid { grid-template-columns: repeat(3, 1fr); }
+  .tp2-plans { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+  .tp2-dayt h3 { font-size: 18px; }
+}

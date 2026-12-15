@@ -36,8 +36,6 @@ const wikiThumb = (u, w) => {
 }
 const isTbd = (v) => /待定|待確認|待查/.test(String(v))
 
-const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-
 const BASE = APP_BASE
 let IMGMAP = {}
 let mapP
@@ -155,79 +153,56 @@ function Row({ it }) {
   )
 }
 
-function Day({ day, n, id }) {
-  const all = day.items || []
-  // 每日代表相:只用 day.image(細縮圖),唔再借項目嘅相,避免重複
+// 由 "12月21日（一）" 拎出日數同星期,做左邊日曆格
+const parseDate = (s) => {
+  const m = String(s || '').match(/(\d{1,2})月(\d{1,2})日(?:（(.)）)?/)
+  if (!m) return null
+  return { mon: m[1], day: m[2], wd: m[3] ? '星期' + m[3] : '' }
+}
+// 「方案」唔算正式一日,會歸入「度假方案比較」而唔出現喺每日列表
+const isPlan = (day) => /^\s*方案/.test(day.label || '') || /^\s*方案/.test(day.title || '')
+
+// 每日行程:一行(日曆格 + 標題 + 查看詳細行程 + 箭嘴),撳一下展開當日完整時間表
+function DayRow({ day, n }) {
+  const dt = parseDate(day.date)
+  const sub = day.theme && day.title && day.theme !== day.title ? day.title : ''
   return (
-    <section id={id} className="tp-day">
-      <div className="tp-day-head">
-        <div className="tp-day-t">
-          <span className="tp-daydate">DAY {n}{day.date && !isTbd(day.date) ? ' · ' + day.date : ''}</span>
-          <h2>{day.theme || day.title}</h2>
-          {day.theme && <small>{day.title}</small>}
-        </div>
-        {day.image && <Pic src={day.image} alt={day.title} cls="tp-day-th" ratio="4 / 3" pos={day.pos} />}
+    <details className="tp2-day">
+      <summary>
+        <span className="tp2-daybox">
+          {dt ? <><b>{dt.day}</b><small>{dt.wd || (dt.mon + '月')}</small></> : <><b>{n}</b><small>DAY</small></>}
+        </span>
+        <span className="tp2-dayt">
+          <h3>{day.theme || day.title}</h3>
+          <span className="tp2-daysub">查看詳細行程</span>
+        </span>
+        <span className="tp2-chev" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 6 15 12 9 18" /></svg>
+        </span>
+      </summary>
+      <div className="tp2-daybody">
+        {sub && <p className="tp2-dayfull">{sub}</p>}
+        {day.intro && <p className="tp-dayintro">{day.intro}</p>}
+        <ol className="tp-sched">{(day.items || []).map((it, i) => <Row key={i} it={it} />)}</ol>
       </div>
-      {day.intro && <p className="tp-dayintro">{day.intro}</p>}
-      <ol className="tp-sched">{all.map((it, i) => <Row key={i} it={it} />)}</ol>
-    </section>
+    </details>
   )
 }
+
+// 細線圖示(資料專區六格)
+const ICONS = {
+  food: 'M6 2v7a3 3 0 0 0 3 3v10M6 2v7M9 2v7M12 2v20M18 2c-1.5 0-3 1.5-3 5s1.5 5 3 5v8',
+  bed: 'M3 7v11M3 11h18v7M21 18v-5a3 3 0 0 0-3-3h-7v5M7 11.5h.01',
+  car: 'M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11m-14 0h14m-14 0a2 2 0 0 0-2 2v3h2m14-5a2 2 0 0 1 2 2v3h-2m-2 0H7m0 0v1.5M17 16v1.5M6.5 14h1M16.5 14h1',
+  wallet: 'M3 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3M3 7h16a2 2 0 0 1 2 2v2h-5a2 2 0 0 0 0 4h5M16 13h.01',
+  branch: 'M6 3v12M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 6a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 0a9 9 0 0 1-9 9',
+  check: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
+}
+const Ico = ({ k }) => (
+  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[k]} /></svg>
+)
 
 const money = (n, cur) => (n == null ? '待查' : (cur || '¥') + n.toLocaleString())
-
-// 第二部分:住宿 / 主要景點 / 交通方式 —— 三行精簡摘要,撳入去跳到對應位置
-function Summary({ d }) {
-  const days = d.days || []
-  const sights = []
-  days.forEach((day, i) => (day.items || []).forEach((x) => { if (importanceOf(x) >= 3 || (x.kind === 'core' && importanceOf(x) >= 2 && !['入住'].some((w) => x.title.startsWith(w)))) sights.push({ t: x.title, d: i + 1 }) }))
-  const trans = (d.transport || []).map((t) => t.title.replace(/\(.*?\)/g, '').trim())
-  // 三格並排:優先用 cover.tiles([{k,t,to}]),冇寫就自動由酒店/景點/交通拎
-  const auto = [
-    ...(d.hotel ? [{ id: 'tp-hotel', k: '住宿', t: d.hotel.name.replace(/\s*[A-Za-z][A-Za-z\s.&-]*$/, '').trim() || d.hotel.name }] : []),
-    ...(sights.length ? [{ id: 'tp-d' + sights[0].d, k: '景點', t: sights.map((x) => x.t).join('、') }] : []),
-    ...(trans.length ? [{ id: 'tp-tr', k: '交通', t: trans.join('、') }] : []),
-  ]
-  const rows = (d.cover?.tiles || []).length ? d.cover.tiles.map((x) => ({ id: x.to || 'tp-top', k: x.k, t: x.t })) : auto
-  if (!rows.length) return null
-  return (
-    <div className="tp-tiles">
-      {rows.map((r) => (
-        <button key={r.k} type="button" onClick={() => go(r.id)}>
-          <span className="tp-tile-k">{r.k}</span>
-          <b>{r.t}</b>
-        </button>
-      ))}
-    </div>
-  )
-}
-
-// 導航:貼頂;捲到邊度就標示邊個,並自動將標示項移入視野
-function Nav({ items }) {
-  const [active, setActive] = useState(items[0]?.id)
-  useEffect(() => {
-    const els = items.map((x) => document.getElementById(x.id)).filter(Boolean)
-    if (!els.length || !('IntersectionObserver' in window)) return
-    const io = new IntersectionObserver((es) => {
-      const vis = es.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
-      if (vis) setActive(vis.target.id)
-    }, { rootMargin: '-20% 0px -70% 0px' })
-    els.forEach((e) => io.observe(e))
-    return () => io.disconnect()
-  }, [items])
-  // 只橫向捲動導航列本身,唔會郁到成個頁面
-  useEffect(() => {
-    const nav = document.querySelector('.tp-nav')
-    const btn = nav && nav.querySelector('button.on')
-    if (nav && btn) nav.scrollTo({ left: btn.offsetLeft - (nav.clientWidth - btn.clientWidth) / 2, behavior: 'smooth' })
-  }, [active])
-  return (
-    <nav className="tp-nav" aria-label="行程導航">
-      <a className="tp-nav-home" href={SITE_BASE}>‹ 首頁</a>
-      {items.map((x) => <button key={x.id} type="button" className={active === x.id ? 'on' : ''} onClick={() => go(x.id)}>{x.label}</button>)}
-    </nav>
-  )
-}
 
 // 出發前確認:真可以撳嘅剔,撳一下打剔、再撳取消,狀態存喺本機(按行程 slug)
 function CheckList({ items, storeKey }) {
@@ -255,6 +230,124 @@ function CheckList({ items, storeKey }) {
         )
       })}
     </ul>
+  )
+}
+
+// 旅行資料專區:六格卡片(餐廳/住宿/交通/費用/方案比較/待辦),撳一格喺下面展開該欄內容
+function InfoZone({ d, days, plans, slug, pending, hasL3, credits, total, unknown, allTbd }) {
+  const [open, setOpen] = useState(null)
+  const panelRef = useRef(null)
+  useEffect(() => {
+    if (open && panelRef.current) panelRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [open])
+  // 餐廳指南:每日「餐飲」項目中有地圖或地址嗰啲(即真正有名有址嘅餐廳)
+  const restaurants = []
+  days.forEach((day) => (day.items || []).forEach((it) => {
+    if (it.kind === 'meal' && (it.map || (it.tips || []).some((t) => /地址|營業/.test(t)))) restaurants.push({ it, day })
+  }))
+  const cards = [
+    restaurants.length && { key: 'food', icon: 'food', label: '餐廳指南' },
+    d.hotel && { key: 'hotel', icon: 'bed', label: '住宿資料' },
+    (d.transport || []).length && { key: 'transport', icon: 'car', label: '交通安排' },
+    d.budget && { key: 'budget', icon: 'wallet', label: '旅行費用' },
+    plans.length >= 2 && { key: 'plans', icon: 'branch', label: '度假方案比較' },
+    (pending.length || hasL3) && { key: 'todo', icon: 'check', label: '旅行待辦' },
+  ].filter(Boolean)
+  if (!cards.length) return null
+  const toggle = (k) => setOpen((o) => (o === k ? null : k))
+  return (
+    <section className="tp2-zone">
+      <h2 className="tp2-zh">旅行資料專區</h2>
+      <div className="tp2-grid">
+        {cards.map((c) => (
+          <button key={c.key} type="button" className={'tp2-zcard' + (open === c.key ? ' on' : '')} aria-expanded={open === c.key} onClick={() => toggle(c.key)}>
+            <span className="tp2-zico"><Ico k={c.icon} /></span>
+            <span className="tp2-zlab">{c.label}</span>
+          </button>
+        ))}
+      </div>
+      {open && (
+        <div className="tp2-panel" ref={panelRef}>
+          {open === 'food' && (
+            <div className="tp2-foods">
+              {restaurants.map(({ it, day }, i) => (
+                <div key={i} className="tp2-food">
+                  <div className="tp2-food-h">
+                    <h3>{it.icon && <i>{it.icon}</i>}{it.title}<Verify show={it.verify} /></h3>
+                    <span className="tp2-food-day">{day.label || day.theme}</span>
+                  </div>
+                  {it.text && <p>{it.text}</p>}
+                  {(it.tips || []).length > 0 && <ul className="tp2-food-tips">{it.tips.map((t, k) => <li key={k}>{t}</li>)}</ul>}
+                  <Links item={it} />
+                </div>
+              ))}
+            </div>
+          )}
+          {open === 'hotel' && d.hotel && (
+            <div className="tp2-block">
+              {(() => { const m = d.hotel.name.match(/^(.*?)\s+([A-Za-z].*)$/); return <h3 className="tp2-bh">{m ? m[1] : d.hotel.name}<Verify show={d.hotel.verify} />{m && <small className="tp-en">{m[2]}</small>}</h3> })()}
+              {d.hotel.text && <p className="tp2-bp">{d.hotel.text}</p>}
+              {(d.hotel.highlights || []).length > 0 && <ul className="tp-bul">{d.hotel.highlights.map((h, i) => <li key={i}>{h}</li>)}</ul>}
+              {osmEmbed(d.hotel.map) && <iframe className="tp-map" title="酒店位置" loading="lazy" src={osmEmbed(d.hotel.map)} />}
+              <Links item={{ map: d.hotel.map, links: d.hotel.links }} />
+              {osmEmbed(d.hotel.map) && <p className="tp-cap">地圖 © OpenStreetMap</p>}
+            </div>
+          )}
+          {open === 'transport' && (
+            <div className="tp2-block">
+              {(d.transport || []).map((t, i) => (
+                <div key={i} className="tp2-tr">
+                  <h3 className="tp2-bh">{t.title}<Verify show={t.verify} /></h3>
+                  {t.text && <p className="tp2-bp">{t.text}</p>}
+                  {t.steps && <ol className="tp2-steps">{t.steps.map((s, k) => <li key={k}>{s}</li>)}</ol>}
+                  <Links item={t} />
+                </div>
+              ))}
+            </div>
+          )}
+          {open === 'budget' && d.budget && (
+            <div className="tp2-block">
+              {allTbd ? (
+                <ul className="tp-bud">{d.budget.items.map((x, i) => <li key={i}><span>{x.label}</span>{x.note && <small>{x.note}</small>}</li>)}</ul>
+              ) : (
+                <table className="tp-table"><tbody>
+                  {d.budget.items.map((x, i) => (<tr key={i}><td>{x.label}{x.note && <small>{x.note}</small>}</td><td className={x.amount == null ? 'na' : ''}>{money(x.amount, d.budget.currency)}</td></tr>))}
+                  {total > 0 && <tr className="sum"><td>已知小計{unknown ? '(未計「待查」項目)' : ''}</td><td>{money(total, d.budget.currency)}</td></tr>}
+                </tbody></table>
+              )}
+              {d.budget.note && <p className="tp-note">{d.budget.note}</p>}
+            </div>
+          )}
+          {open === 'plans' && (
+            <div className="tp2-plans">
+              {plans.map((p, i) => {
+                const nm = (p.title || '').split(/[｜|]/).pop()
+                return (
+                  <div key={i} className="tp2-plan">
+                    <div className="tp2-plan-h">
+                      <span className="tp2-plan-tag">{p.label}</span>
+                      <h3>{nm}</h3>
+                      {p.theme && <span className="tp2-plan-sub">{p.theme}</span>}
+                    </div>
+                    {p.intro && <p className="tp2-plan-intro">{p.intro}</p>}
+                    <ol className="tp-sched">{(p.items || []).map((it, k) => <Row key={k} it={it} />)}</ol>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+          {open === 'todo' && (
+            <div className="tp2-block">
+              {pending.length > 0 && <CheckList items={pending} storeKey={'trip:checks:' + slug} />}
+              {(d.tips || []).length > 0 && <details className="tp-acc"><summary>小提醒<em className="tp-count">{d.tips.length}</em></summary><div><ul>{d.tips.map((t, i) => <li key={i}>{t}</li>)}</ul></div></details>}
+              {(d.links || []).length > 0 && <details className="tp-acc"><summary>有用連結<em className="tp-count">{d.links.length}</em></summary><div><p className="tp-act">{d.links.map((l, i) => <a key={i} href={l.url} target="_blank" rel="noopener noreferrer">{l.label} ↗</a>)}</p></div></details>}
+              {(d.sources || []).length > 0 && <details className="tp-acc"><summary>資料來源<em className="tp-count">{d.sources.length}</em></summary><div><ul>{d.sources.map((s, i) => <li key={i}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a></li>)}</ul></div></details>}
+              {credits.length > 0 && <details className="tp-acc"><summary>相片來源<em className="tp-count">{credits.length}</em></summary><div><ul>{credits.map((c, i) => <li key={i}><b>{c.where}</b>:{c.credit}</li>)}</ul></div></details>}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -333,7 +426,6 @@ export default function TripPage({ slug }) {
   const total = (d.budget?.items || []).reduce((a, x) => a + (x.amount || 0), 0)
   const unknown = (d.budget?.items || []).some((x) => x.amount == null)
   const allTbd = d.budget && d.budget.items.every((x) => x.amount == null)
-  const factsShown = (d.summary || []).filter((s) => !isTbd(s.value))
   const pending = [...(d.checks || []), ...(d.summary || []).filter((s) => isTbd(s.value)).map((s) => `${s.label}:${s.value}`)]
   // 相片來源清單(完整授權資訊)
   const credits = []
@@ -343,136 +435,57 @@ export default function TripPage({ slug }) {
   addCr('酒店', d.hotel)
   ;(d.transport || []).forEach((t) => addCr(`交通・${t.title}`, t))
   const hasL3 = (d.tips || []).length > 0 || (d.links || []).length > 0 || (d.sources || []).length > 0 || credits.length > 0
-  const navItems = [
-    { id: 'tp-top', label: '摘要' },
-    ...days.map((_, i) => ({ id: 'tp-d' + (i + 1), label: 'Day ' + (i + 1) })),
-    ...((d.transport || []).length ? [{ id: 'tp-tr', label: '交通' }] : []),
-    ...(d.hotel ? [{ id: 'tp-hotel', label: '酒店' }] : []),
-    ...(d.budget ? [{ id: 'tp-budget', label: '預算' }] : []),
-    ...(pending.length || hasL3 ? [{ id: 'tp-check', label: '確認' }] : []),
-  ]
   // 每個行程可以有自己嘅主色(cover.accent),冇寫就用預設
   const theme = {}
   if (cov.accent) theme['--coral'] = cov.accent
   if (cov.dark) theme['--navy'] = cov.dark
-  // 右欄(酒店/預算/確認)有冇嘢;冇就唔分兩欄,行程佔滿闊度(交通已歸左欄)
-  const hasSide = !!(d.hotel || d.budget || pending.length || hasL3)
+  // 每日行程只列正式日子;「方案 A/B」歸入資料專區「度假方案比較」
+  const realDays = days.filter((x) => !isPlan(x))
+  const plans = days.filter(isPlan)
+  // Hero 文字:cover 可自訂(kicker/heroTitle/dateline/metaLine),冇就由標題同摘要推算
+  const sumVal = (re) => (d.summary || []).find((s) => re.test(s.label))?.value
+  const kicker = cov.kicker || ''
+  const heroTitle = cov.heroTitle || (tparts.length > 1 ? tparts[0] : trip.title)
+  const dateVal = sumVal(/日期/)
+  const dateline = cov.dateline || (dateVal && !isTbd(dateVal) ? dateVal : '') || (tparts.length > 1 ? tparts.slice(1).join(' · ') : '')
+  const metaLine = cov.metaLine || ''
 
   return (
-    <div className="trip" style={theme}>
+    <div className="trip tp2" style={theme}>
       {trip.published === false && <div className="tp-draft">草稿預覽 · 未公開,只有你登入後睇到</div>}
-      <header id="tp-top" className={"tp-head" + (cov.image ? " tp-has-cover" : "")}>
-        <div className="tp-wrap">
-          <div className="tp-head-top">
-            <a href={SITE_BASE} className="tp-home" style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', border: '1px solid var(--line)', background: 'var(--card)', color: 'var(--soft)', fontSize: '14px', fontWeight: 700, padding: '6px 12px', borderRadius: '99px', textDecoration: 'none', whiteSpace: 'nowrap' }}>‹ 首頁</a>
-            <div className="tp-share">
-              <button type="button" onClick={share}>分享</button>
-              <button type="button" onClick={copy}>{copied ? '已複製 ✓' : '複製連結'}</button>
+      <div className="tp2-wrap">
+        <div className="tp2-top">
+          <a href={SITE_BASE} className="tp2-home">‹ 首頁</a>
+          <div className="tp-share">
+            <button type="button" onClick={share}>分享</button>
+            <button type="button" onClick={copy}>{copied ? '已複製 ✓' : '複製連結'}</button>
+          </div>
+        </div>
+
+        <header className="tp2-hero" id="tp-top">
+          {cov.image && <Pic src={cov.image} alt={heroTitle} cls="tp2-cover" ratio="16 / 9" pos={cov.pos} credit={cov.credit} eager />}
+          <div className="tp2-herocard">
+            {kicker && <span className="tp2-kick">{kicker}</span>}
+            <h1>{heroTitle}</h1>
+            {dateline && <p className="tp2-dateline">{dateline}</p>}
+            {metaLine && <p className="tp2-metaline">{metaLine}</p>}
+            {cov.tags && cov.tags.length > 0 && <div className="tp2-herotags">{cov.tags.map((t) => <span key={t}>{t}</span>)}</div>}
+          </div>
+          {cov.subtitle && <p className="tp2-lead">{cov.subtitle}</p>}
+        </header>
+
+        {realDays.length > 0 && (
+          <section className="tp2-sec">
+            <h2 className="tp2-zh">每日行程</h2>
+            <div className="tp2-days">
+              {realDays.map((day, i) => <DayRow key={i} day={day} n={i + 1} />)}
             </div>
-          </div>
-          <div className="tp-hero-info">
-            <h1>{tparts.length > 1 && <small className="tp-kicker">{tparts[0]}</small>}<span>{tparts.length > 1 ? tparts.slice(1).join(' · ') : trip.title}</span></h1>
-            {cov.subtitle && <p className="tp-sub1">{cov.subtitle}</p>}
-            {cov.tags && cov.tags.length > 0 && <div className="tp-tags tp-tags-row">{cov.tags.map((t) => <span key={t}>{t}</span>)}</div>}
-          </div>
-          {cov.image && <Pic src={cov.image} alt={trip.title} cls="tp-cover" ratio="2 / 1" pos={cov.pos} credit={cov.credit} eager />}
-          <div className="tp-hero-meta">
-            {factsShown.length > 0 && (
-              <dl className="tp-facts">
-                {factsShown.map((s, i) => <div key={i}><dt>{s.label}</dt><dd>{s.value}</dd></div>)}
-              </dl>
-            )}
-            <Summary d={d} />
-          </div>
-        </div>
-      </header>
-
-      <Nav items={navItems} />
-
-      <div className={"tp-wrap" + (hasSide ? " tp-body" : "")}>
-        <div className="tp-col-main">
-        {days.map((day, i) => <Day key={i} day={day} n={i + 1} id={'tp-d' + (i + 1)} />)}
-        {d.transport && d.transport.length > 0 && (
-          <section id="tp-tr" className="tp-sec">
-            <h2 className="tp-h">交通安排</h2>
-            {d.transport.map((t, i) => (
-              <div key={i} className={"tp-tr" + (t.image ? " has-img" : "")}>
-                <div className="tp-tr-b"><h3>{t.title}<Verify show={t.verify} /></h3>
-                {t.text && <p>{t.text}</p>}
-                {t.steps && <ol>{t.steps.map((s, k) => <li key={k}>{s}</li>)}</ol>}
-                <Links item={t} /></div>
-                {t.image && <Pic src={t.image} alt={t.title} cls="tp-th" ratio="4 / 3" pos={t.pos} />}
-              </div>
-            ))}
-          </section>
-        )}
-        </div>
-        <div className="tp-col-side">
-
-        {d.hotel && (
-          <section id="tp-hotel" className="tp-sec">
-            <h2 className="tp-h">酒店</h2>
-            <div className={'tp-hotel' + (d.hotel.image ? ' has-img' : '')}>
-              <div>
-                {(() => { const m = d.hotel.name.match(/^(.*?)\s+([A-Za-z].*)$/); return <h3>{m ? m[1] : d.hotel.name}<Verify show={d.hotel.verify} />{m && <small className="tp-en">{m[2]}</small>}</h3> })()}
-                {d.hotel.text && <p>{d.hotel.text}</p>}
-              </div>
-              {d.hotel.image && <Pic src={d.hotel.image} alt={d.hotel.name} cls="tp-th" ratio="4 / 3" pos={d.hotel.pos} />}
-            </div>
-            {d.hotel.highlights && d.hotel.highlights.length > 0 && (
-              <ul className="tp-bul">{d.hotel.highlights.map((h, i) => <li key={i}>{h}</li>)}</ul>
-            )}
-            {osmEmbed(d.hotel.map) && <iframe className="tp-map" title="酒店位置" loading="lazy" src={osmEmbed(d.hotel.map)} />}
-            <Links item={{ map: d.hotel.map, links: d.hotel.links }} />
-            {osmEmbed(d.hotel.map) && <p className="tp-cap">地圖 © OpenStreetMap</p>}
           </section>
         )}
 
-        {d.budget && (
-          <section id="tp-budget" className="tp-sec">
-            <h2 className="tp-h">預算{allTbd ? '(價格待核實)' : ''}</h2>
-            {allTbd ? (
-              <ul className="tp-bud">
-                {d.budget.items.map((x, i) => <li key={i}><span>{x.label}</span>{x.note && <small>{x.note}</small>}</li>)}
-              </ul>
-            ) : (
-              <table className="tp-table">
-                <tbody>
-                  {d.budget.items.map((x, i) => (
-                    <tr key={i}>
-                      <td>{x.label}{x.note && <small>{x.note}</small>}</td>
-                      <td className={x.amount == null ? 'na' : ''}>{money(x.amount, d.budget.currency)}</td>
-                    </tr>
-                  ))}
-                  {total > 0 && <tr className="sum"><td>已知小計{unknown ? '(未計「待查」項目)' : ''}</td><td>{money(total, d.budget.currency)}</td></tr>}
-                </tbody>
-              </table>
-            )}
-            {d.budget.note && <p className="tp-note">{d.budget.note}</p>}
-          </section>
-        )}
+        <InfoZone d={d} days={days} plans={plans} slug={slug} pending={pending} hasL3={hasL3} credits={credits} total={total} unknown={unknown} allTbd={allTbd} />
 
-        {(pending.length > 0 || hasL3) && (
-          <section id="tp-check" className="tp-sec">
-            <h2 className="tp-h">出發前確認</h2>
-            {pending.length > 0 && <CheckList items={pending} storeKey={'trip:checks:' + slug} />}
-            {(d.tips || []).length > 0 && (
-              <details className="tp-acc"><summary>小提醒<em className="tp-count">{d.tips.length}</em></summary><div><ul>{d.tips.map((t, i) => <li key={i}>{t}</li>)}</ul></div></details>
-            )}
-            {(d.links || []).length > 0 && (
-              <details className="tp-acc"><summary>有用連結<em className="tp-count">{d.links.length}</em></summary><div><p className="tp-act">{d.links.map((l, i) => <a key={i} href={l.url} target="_blank" rel="noopener noreferrer">{l.label} ↗</a>)}</p></div></details>
-            )}
-            {(d.sources || []).length > 0 && (
-              <details className="tp-acc"><summary>資料來源<em className="tp-count">{d.sources.length}</em></summary><div><ul>{d.sources.map((s, i) => <li key={i}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a></li>)}</ul></div></details>
-            )}
-            {credits.length > 0 && (
-              <details className="tp-acc"><summary>相片來源<em className="tp-count">{credits.length}</em></summary><div><ul>{credits.map((c, i) => <li key={i}><b>{c.where}</b>:{c.credit}</li>)}</ul></div></details>
-            )}
-          </section>
-        )}
-        </div>
-
-        <footer className="tp-foot">
+        <footer className="tp2-foot">
           <p>票價、班次、開放時間可能更改,出發前請以官方公告為準。</p>
           {trip.updated_at && <p>更新於 {new Date(trip.updated_at).toLocaleDateString('zh-HK')}</p>}
         </footer>
