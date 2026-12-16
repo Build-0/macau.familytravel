@@ -37,7 +37,9 @@ async function download(url) {
 async function mirror(url) {
   const buf = await download(url)
   const name = 'trip-img/' + sha(url).slice(0, 16) + '.jpg'
-  await sharp(buf).rotate().resize({ width: 1600, withoutEnlargement: true }).jpeg({ quality: 80, mozjpeg: true }).toFile(path.join(OUT, 'trip', name))
+  // 顯示位最大都係 hero(手機約 475px、desktop 約 760px),縮圖/美食卡更細;
+  // 1000px 已夠 retina,再大只係浪費頻寬(舊設定 1600px 令單張相成 400-500KB)。
+  await sharp(buf).rotate().resize({ width: 1000, withoutEnlargement: true }).jpeg({ quality: 76, mozjpeg: true }).toFile(path.join(OUT, 'trip', name))
   return { name, buf }
 }
 
