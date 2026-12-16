@@ -47,7 +47,7 @@ const FAKE_LIST = { note: '示範清單(假資料)', items: PREP_ROWS.map(listIt
 
 // 攔截 prep 兩張表:GET 回假資料,寫入(POST/PATCH)一律吞咗,絕不觸及真實 DB。trips 表不攔截(用真實公開標題)。
 async function mockPrep(page, slug) {
-  await page.route((u) => u.includes('/rest/v1/prep_templates') || u.includes('/rest/v1/prep_trip_lists'), (route) => {
+  await page.route(/\/rest\/v1\/prep_(templates|trip_lists)/, (route) => {
     const req = route.request()
     const url = req.url()
     if (req.method() !== 'GET') return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
