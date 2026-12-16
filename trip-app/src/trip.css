@@ -360,6 +360,15 @@
 .tp2-tk-t small { font-size: 12px; color: var(--soft); line-height: 1.35; }
 .tp2-tk-x { flex: none; color: var(--mute); display: flex; }
 
+/* 出遊準備入口(導航,深綠) */
+.tp2-prep { display: flex; align-items: center; gap: 12px; margin-top: 10px; text-decoration: none; background: #0f6f57; color: #fff; border-radius: 14px; padding: 14px 15px; box-shadow: 0 6px 16px rgba(15,111,87,.22); }
+.tp2-prep:hover { background: #0c604b; }
+.tp2-prep-i { flex: none; width: 40px; height: 40px; border-radius: 11px; background: rgba(255,255,255,.18); display: flex; align-items: center; justify-content: center; font-size: 20px; }
+.tp2-prep-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tp2-prep-t b { font-size: 15px; font-weight: 800; line-height: 1.2; }
+.tp2-prep-t small { font-size: 12px; opacity: .85; }
+.tp2-prep-x { flex: none; font-size: 22px; font-weight: 700; opacity: .9; }
+
 /* 工具箱展開面板 */
 .tp2-panel { margin-top: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; scroll-margin-top: 12px; }
 .tp2-block > :first-child { margin-top: 0; }

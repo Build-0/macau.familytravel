@@ -70,6 +70,16 @@ h1 .dot{color:var(--macau2)}
 .trip b{display:block;font-family:var(--serif);font-weight:700;font-size:19px;line-height:1.35;margin:9px 0 4px}
 .trip small{display:block;color:var(--soft);font-size:14px;line-height:1.5}
 .trip .none{padding:22px 18px;color:var(--mute)}
+
+/* 家庭工具:出遊準備入口(全闊,深綠) */
+.tool{display:flex;align-items:center;gap:14px;text-decoration:none;color:#fff;background:linear-gradient(120deg,#0f6f57,#0b5c48);
+      border-radius:20px;padding:20px 22px;box-shadow:0 12px 30px rgba(15,111,87,.2);transition:transform .18s,box-shadow .18s}
+.tool:hover{transform:translateY(-3px);box-shadow:0 20px 44px rgba(15,111,87,.28)}
+.tool .tool-ic{flex:none;width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:27px}
+.tool .tool-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.tool .tool-tx b{font-family:var(--serif);font-weight:900;font-size:22px;line-height:1.2}
+.tool .tool-tx small{font-size:13.5px;opacity:.9}
+.tool .tool-arw{flex:none;font-size:22px;font-weight:900;opacity:.9}
 footer{margin-top:50px;font-size:13px;color:var(--mute);text-align:center;border-top:1px solid var(--line);padding-top:22px}
 </style>
 </head>
@@ -106,6 +116,13 @@ footer{margin-top:50px;font-size:13px;color:var(--mute);text-align:center;border
       <span class="arw">睇行程 →</span>
     </a>
   </section>
+
+  <p class="lab" style="margin-top:40px">家庭工具</p>
+  <a class="tool" href="trip/#/prep">
+    <span class="tool-ic">🧳</span>
+    <span class="tool-tx"><b>出遊準備</b><small>永久物資範本 · 每次旅行執行李清單</small></span>
+    <span class="tool-arw">→</span>
+  </a>
 
   <footer>票價、班次、開放時間可能更改，出發前請以官方公告為準。<br><span id="ver" style="display:inline-block;margin-top:10px;font-size:12px;color:var(--mute);letter-spacing:.03em"></span></footer>
 </main>

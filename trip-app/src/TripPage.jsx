@@ -416,6 +416,12 @@ function Toolkit({ d, slug, restaurants, plans, pending, hasL3, credits, total, 
           </button>
         ))}
       </div>
+      {/* 出遊準備:導航去呢個行程嘅物資準備清單(要登入,家庭工具) */}
+      <a className="tp2-prep" href={'#/prep/' + slug}>
+        <span className="tp2-prep-i">🧳</span>
+        <span className="tp2-prep-t"><b>出遊準備</b><small>物資清單・執行李</small></span>
+        <span className="tp2-prep-x">›</span>
+      </a>
       {open && (
         <div className="tp2-panel" ref={ref}>
           {open === 'hotel' && d.hotel && (
