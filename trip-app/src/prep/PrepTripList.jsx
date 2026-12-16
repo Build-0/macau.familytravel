@@ -7,6 +7,12 @@ import {
 import './prep.css'
 
 const back = () => { window.location.hash = '#/prep' }
+const shortTitle = (t) => (t || '').split('｜').pop().trim() || t
+function dateRange(trip) {
+  const ds = (trip?.data?.days || []).map((d) => d && d.date).filter((d) => d && !/待定/.test(d))
+  if (!ds.length) return ''
+  return ds.length > 1 ? ds[0] + ' – ' + ds[ds.length - 1] : ds[0]
+}
 
 // #/prep/<slug>:某次旅行嘅獨立準備清單
 export default function PrepTripList({ slug }) {
@@ -14,13 +20,16 @@ export default function PrepTripList({ slug }) {
   const [tpl, setTpl] = useState(null)
   const [list, setList] = useState(undefined) // undefined=載入中, null=未建立, {note,items}
   const [err, setErr] = useState('')
-  const [note, setNote] = useState('')
-  const [groupBy, setGroupBy] = useState('prepTime')
-  const [member, setMember] = useState('')     // 成員篩選,'' = 全部
+  const [saveState, setSaveState] = useState('idle') // idle | saving | saved | error
+  const [msg, setMsg] = useState('')
+  const [groupBy, setGroupBy] = useState('prepTime') // 預設按準備時間
+  const [member, setMember] = useState('')
   const [onlyTodo, setOnlyTodo] = useState(false)
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState(false)
-  const flashT = useRef(0)
+  const idleT = useRef(0)
+  const msgT = useRef(0)
+  const lastNext = useRef(null)
 
   useEffect(() => {
     (async () => {
@@ -37,32 +46,35 @@ export default function PrepTripList({ slug }) {
   }, [slug])
 
   const days = tripDays(trip)
-  const flash = (m) => { setNote(m); clearTimeout(flashT.current); flashT.current = setTimeout(() => setNote(''), 2000) }
+  const toIdle = () => { clearTimeout(idleT.current); idleT.current = setTimeout(() => setSaveState('idle'), 1600) }
+  const flashMsg = (m) => { setMsg(m); clearTimeout(msgT.current); msgT.current = setTimeout(() => setMsg(''), 2600) }
 
   const persist = async (next) => {
-    setList(next)
-    try { await saveTripList(slug, next); flash('已儲存') } catch (e) { setErr('儲存失敗:' + (e.message || e)) }
+    setList(next); lastNext.current = next; setSaveState('saving'); clearTimeout(idleT.current)
+    try { await saveTripList(slug, next); setSaveState('saved'); toIdle() }
+    catch (e) { setSaveState('error') }
   }
+  const retry = () => { if (lastNext.current) persist(lastNext.current) }
 
   const create = async () => {
     setBusy(true); setErr('')
-    try { const l = buildListFromTemplate(tpl, days); await saveTripList(slug, l); setList(l); flash('已由範本建立清單') }
-    catch (e) { setErr(e.message || String(e)) }
+    try {
+      const l = buildListFromTemplate(tpl, days)
+      setSaveState('saving'); await saveTripList(slug, l)
+      setList(l); setSaveState('saved'); toIdle()
+    } catch (e) { setErr(e.message || String(e)); setSaveState('error') }
     setBusy(false)
   }
   const sync = async () => {
     const { added, items } = syncNewFromTemplate(list, tpl, days)
-    if (!added) { flash('冇新項目'); return }
+    if (!added) { flashMsg('冇新項目可加入'); return }
     await persist({ ...list, items })
-    flash('由範本加入 ' + added + ' 項')
+    flashMsg('由範本加入 ' + added + ' 項')
   }
 
   const upd = (id, patch) => persist({ ...list, items: list.items.map((it) => (it.id === id ? { ...it, ...patch } : it)) })
   const del = (id) => persist({ ...list, items: list.items.filter((it) => it.id !== id) })
-  const addExtra = () => {
-    const it = extraTripItem({ name: '', category: '', prepTime: '' })
-    persist({ ...list, items: [...list.items, it] })
-  }
+  const addExtra = () => persist({ ...list, items: [...list.items, extraTripItem({ name: '' })] })
 
   // 篩選 + 分組
   const visible = useMemo(() => {
@@ -76,6 +88,7 @@ export default function PrepTripList({ slug }) {
 
   const groups = useMemo(() => tpl ? groupItems(visible, groupBy, tpl.config) : [], [visible, groupBy, tpl])
   const overall = list ? progress(list.items) : null
+  const naCount = list ? list.items.filter((it) => it.status === 'na').length : 0
 
   if (err) return <div className="pp-wrap"><header className="pp-top"><button className="pp-back" onClick={back}>‹ 出遊準備</button></header><div className="pp-err">{err}</div></div>
   if (list === undefined || !trip) return <div className="pp-wrap"><p className="pp-muted" style={{ padding: 20 }}>載入中…</p></div>
@@ -84,10 +97,9 @@ export default function PrepTripList({ slug }) {
     <div className="pp-wrap">
       <header className="pp-top">
         <button type="button" className="pp-back" onClick={back}>‹ 出遊準備</button>
-        <b className="pp-top-t">{trip.title}</b>
-        <span className="pp-back" aria-hidden="true" style={{ visibility: 'hidden' }}>‹</span>
+        <b className="pp-top-t">物資準備</b>
+        <span className="pp-back" aria-hidden="true" style={{ visibility: 'hidden' }}>‹ 出遊準備</span>
       </header>
-      {note && <div className="pp-note">{note}</div>}
 
       {list === null ? (
         <div className="pp-empty">
@@ -97,9 +109,21 @@ export default function PrepTripList({ slug }) {
         </div>
       ) : (
         <>
-          <div className="pp-prog-big">
+          <div className="pp-head">
+            <div className="pp-head-top">
+              <div className="pp-head-info">
+                <b className="pp-head-title">{shortTitle(trip.title)}</b>
+                <span className="pp-head-sub">{days} 日{dateRange(trip) ? ' · ' + dateRange(trip) : ''}</span>
+              </div>
+              <SaveBadge state={saveState} onRetry={retry} />
+            </div>
             <div className="pp-prog-bar"><span style={{ width: overall.pct + '%' }} /></div>
-            <div className="pp-prog-txt"><b>{overall.pct}%</b> 已準備 {overall.done}/{overall.total}<small>（{days} 日 · 此次不適用唔計）</small></div>
+            <div className="pp-prog-stats">
+              <span className="pct">{overall.pct}%</span>
+              <span>已準備 {overall.done}/{overall.total}</span>
+              <span className="dim">未準備 {overall.total - overall.done}</span>
+              {naCount > 0 && <span className="dim">不適用 {naCount}</span>}
+            </div>
           </div>
 
           <div className="pp-controls">
@@ -114,21 +138,27 @@ export default function PrepTripList({ slug }) {
               {(tpl.config.members || []).map((m) => (
                 <button type="button" key={m} className={'pp-chip' + (member === m ? ' on' : '')} onClick={() => setMember(member === m ? '' : m)}>{m}</button>
               ))}
+              <label className="pp-only"><input type="checkbox" checked={onlyTodo} onChange={(e) => setOnlyTodo(e.target.checked)} /> 只顯示未準備</label>
             </div>
-            <label className="pp-only"><input type="checkbox" checked={onlyTodo} onChange={(e) => setOnlyTodo(e.target.checked)} /> 只顯示未準備</label>
           </div>
 
-          {groups.length === 0 && <p className="pp-muted" style={{ padding: '10px 2px' }}>冇符合嘅物資。</p>}
+          {msg && <div className="pp-inline-msg">{msg}</div>}
+
+          {groups.length === 0 && <p className="pp-muted" style={{ padding: '14px' }}>冇符合嘅物資。</p>}
           {groups.map(([key, gitems]) => {
             const gp = progress(gitems)
             return (
               <div key={key} className="pp-group">
                 <div className="pp-group-h"><b>{key}</b><span className="pp-group-p">{gp.done}/{gp.total}</span></div>
-                {gitems.map((it) => (
-                  <ItemRow key={it.id} it={it} days={days} onStatus={(s) => upd(it.id, { status: s })}
-                    onQty={(qv) => upd(it.id, { qty: qv })} onDel={it.fromTemplateId ? null : () => del(it.id)}
-                    onName={it.fromTemplateId ? null : (v) => upd(it.id, { name: v })} />
-                ))}
+                <div className="pp-rows">
+                  {gitems.map((it) => (
+                    <ItemRow key={it.id} it={it} days={days} groupBy={groupBy}
+                      onStatus={(s) => upd(it.id, { status: s })}
+                      onQty={(qv) => upd(it.id, { qty: qv })}
+                      onDel={it.fromTemplateId ? null : () => del(it.id)}
+                      onName={it.fromTemplateId ? null : (v) => upd(it.id, { name: v })} />
+                  ))}
+                </div>
               </div>
             )
           })}
@@ -148,33 +178,85 @@ export default function PrepTripList({ slug }) {
   )
 }
 
-const STATUS_BTNS = [['todo', '○', '未準備'], ['done', '✓', '已準備'], ['na', '⊘', '此次不適用']]
+function SaveBadge({ state, onRetry }) {
+  if (state === 'error') return <button type="button" className="pp-save error" onClick={onRetry}>儲存失敗 · 重試</button>
+  const t = state === 'saving' ? '儲存中…' : state === 'saved' ? '已儲存 ✓' : ''
+  return <span className={'pp-save ' + state}>{t}</span>
+}
 
-function ItemRow({ it, days, onStatus, onQty, onDel, onName }) {
+const CHECK = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 13l4 4L19 7" /></svg>
+)
+
+function ItemRow({ it, days, groupBy, onStatus, onQty, onDel, onName }) {
+  const [qtyOpen, setQtyOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const auto = it.qtyRule ? computeQty(it, days) : null
-  const tags = [...(it.members || []), it.condition].filter(Boolean)
+  const na = it.status === 'na'
+  const done = it.status === 'done'
+  const isExtra = !it.fromTemplateId
+  const showQty = Number(it.qty) > 1 || !!it.qtyRule || isExtra
+
+  // meta:移除同當前分組標題重複嘅文字
+  const meta = []
+  if (groupBy !== 'member') meta.push(...(it.members || []))
+  if (groupBy !== 'prepTime' && it.prepTime) meta.push(it.prepTime)
+  if (it.condition) meta.push(it.condition)
+
+  const toggle = () => { if (!na) onStatus(done ? 'todo' : 'done') }
+
   return (
     <div className={'pp-row s-' + it.status}>
-      <div className="pp-row-status">
-        {STATUS_BTNS.map(([s, g, lbl]) => (
-          <button key={s} type="button" aria-label={lbl} title={lbl} className={'pp-st' + (it.status === s ? ' on ' + s : '')} onClick={() => onStatus(s)}>{g}</button>
-        ))}
-      </div>
-      <div className="pp-row-main">
-        {onName ? (
-          <input className="pp-row-nameinput" value={it.name} onChange={(e) => onName(e.target.value)} placeholder="物資名稱" />
+      {na ? (
+        <span className="pp-check" aria-label="此次不適用"><span className="pp-check-box na">–</span></span>
+      ) : (
+        <button type="button" className={'pp-check' + (done ? ' on' : '')} onClick={toggle}
+          aria-pressed={done} aria-label={(done ? '已準備:' : '未準備:') + it.name}>
+          <span className="pp-check-box">{done && CHECK}</span>
+        </button>
+      )}
+
+      <div className="pp-row-main" onClick={na || isExtra ? undefined : toggle}>
+        {isExtra && onName ? (
+          <input className="pp-row-nameinput" value={it.name} onChange={(e) => onName(e.target.value)} placeholder="物資名稱" onClick={(e) => e.stopPropagation()} />
         ) : (
           <span className="pp-row-name">{it.name}</span>
         )}
-        {tags.length > 0 && <span className="pp-row-tags">{tags.join(' · ')}</span>}
+        {(meta.length > 0 || na) && <span className="pp-row-meta">{na ? ('此次不適用' + (meta.length ? ' · ' + meta.join(' · ') : '')) : meta.join(' · ')}</span>}
         {it.note && <span className="pp-row-note">{it.note}</span>}
       </div>
-      <div className="pp-row-qty">
-        <button type="button" onClick={() => onQty(Math.max(0, (it.qty || 0) - 1))} aria-label="減少">−</button>
-        <span>{it.qty}</span>
-        <button type="button" onClick={() => onQty((it.qty || 0) + 1)} aria-label="增加">+</button>
-        {auto != null && auto !== it.qty && <button type="button" className="pp-qty-auto" title="套用自動數量" onClick={() => onQty(auto)}>自動{auto}</button>}
-        {onDel && <button type="button" className="pp-row-del" onClick={onDel} aria-label="刪除">🗑</button>}
+
+      {showQty && (
+        <div className="pp-qty">
+          {qtyOpen ? (
+            <div className="pp-qty-ctl">
+              <button type="button" onClick={() => onQty(Math.max(0, (it.qty || 0) - 1))} aria-label="減少">−</button>
+              <input type="number" min="0" value={it.qty} onChange={(e) => onQty(Math.max(0, Number(e.target.value) || 0))} />
+              <button type="button" onClick={() => onQty((it.qty || 0) + 1)} aria-label="增加">+</button>
+              {auto != null && auto !== it.qty && <button type="button" className="pp-qty-auto" onClick={() => onQty(auto)}>自動{auto}</button>}
+              <button type="button" className="pp-qty-done" onClick={() => setQtyOpen(false)} aria-label="完成">✓</button>
+            </div>
+          ) : (
+            <button type="button" className="pp-qty-chip" onClick={() => setQtyOpen(true)} aria-label={'數量 ' + it.qty + ',點擊修改'}>×{it.qty}</button>
+          )}
+        </div>
+      )}
+
+      <div className="pp-menu">
+        <button type="button" className="pp-menu-btn" onClick={() => setMenuOpen((v) => !v)} aria-label="更多操作">⋮</button>
+        {menuOpen && (
+          <>
+            <div className="pp-menu-back" onClick={() => setMenuOpen(false)} />
+            <div className="pp-menu-pop">
+              {na ? (
+                <button type="button" onClick={() => { onStatus('todo'); setMenuOpen(false) }}>恢復準備</button>
+              ) : (
+                <button type="button" onClick={() => { onStatus('na'); setMenuOpen(false) }}>此次不適用</button>
+              )}
+              {onDel && <button type="button" className="danger" onClick={() => { onDel(); setMenuOpen(false) }}>刪除此項</button>}
+            </div>
+          </>
+        )}
       </div>
     </div>
   )

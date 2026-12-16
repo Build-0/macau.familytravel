@@ -13,8 +13,9 @@ export default function PrepHome() {
   const [lists, setLists] = useState({}) // slug -> {done,total,pct}
   const [tpl, setTpl] = useState(null)
   const [err, setErr] = useState('')
-  const [note, setNote] = useState('')
-  const saveTimer = useRef(0)
+  const [saveState, setSaveState] = useState('idle') // idle | saving | saved | error
+  const idleT = useRef(0)
+  const lastNext = useRef(null)
 
   useEffect(() => {
     (async () => {
@@ -34,24 +35,25 @@ export default function PrepHome() {
     })()
   }, [])
 
-  const flash = (m) => { setNote(m); clearTimeout(saveTimer.current); saveTimer.current = setTimeout(() => setNote(''), 2000) }
+  const toIdle = () => { clearTimeout(idleT.current); idleT.current = setTimeout(() => setSaveState('idle'), 1600) }
 
   // 改範本:即時更新本地 + 存 Supabase
   const persist = async (next) => {
-    setTpl(next)
-    try { await saveTemplate(next); flash('已儲存') } catch (e) { setErr('儲存失敗:' + (e.message || e)) }
+    setTpl(next); lastNext.current = next; setSaveState('saving'); clearTimeout(idleT.current)
+    try { await saveTemplate(next); setSaveState('saved'); toIdle() }
+    catch (e) { setSaveState('error') }
   }
+  const retry = () => { if (lastNext.current) persist(lastNext.current) }
 
   return (
     <div className="pp-wrap">
       <header className="pp-top">
         <a href={SITE_BASE} className="pp-back">‹ 首頁</a>
         <b className="pp-top-t">出遊準備</b>
-        <span className="pp-back" aria-hidden="true" style={{ visibility: 'hidden' }}>‹ 首頁</span>
+        <SaveBadge state={saveState} onRetry={retry} />
       </header>
 
       {err && <div className="pp-err">{err}</div>}
-      {note && <div className="pp-note">{note}</div>}
 
       <div className="pp-tabs">
         <button type="button" className={tab === 'trips' ? 'on' : ''} onClick={() => setTab('trips')}>旅行清單</button>
@@ -86,6 +88,12 @@ export default function PrepHome() {
       {tab === 'template' && !tpl && <p className="pp-muted">載入中…</p>}
     </div>
   )
+}
+
+function SaveBadge({ state, onRetry }) {
+  if (state === 'error') return <button type="button" className="pp-save error" onClick={onRetry}>儲存失敗 · 重試</button>
+  const t = state === 'saving' ? '儲存中…' : state === 'saved' ? '已儲存 ✓' : ''
+  return <span className={'pp-save ' + state}>{t}</span>
 }
 
 // ── 永久範本編輯:分類分組 + 新增/編輯/刪除/排序 + config ──
