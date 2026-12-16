@@ -16,6 +16,49 @@ const RAW_BASE = `https://raw.githubusercontent.com/${REPO}/ui-review/latest/`
 const WIDTHS = [390, 430]
 const FALLBACK_SLUG = 'yangjiang-xmas-4d3n'
 
+// ── 出遊準備:截圖專用「淨化假資料」 ──
+// prep 真實清單含個人藥物等私隱,而 ui-review 分支係公開。所以截 prep 頁時,
+// 用 Playwright 攔截 Supabase 對 prep_templates / prep_trip_lists 嘅請求,
+// 回傳以下通用假資料(唔含任何私隱),亦唔會寫入真實資料庫。
+const PREP_CFG = {
+  categories: ['證件及票券', '財務及交通', '飲食', '衣物', '藥物及護理', '電子設備', '其他', '家居檢查'],
+  times: ['確認行程時', '提前兩天', '前一天', '出發當天', '出門前'],
+  members: ['全家共用', '大人', '仁仁', '德德'],
+}
+// [名稱, 類別, 準備時間, 成員, 數量, 狀態, 條件, 備註, 規則]
+const PREP_ROWS = [
+  ['目的地機票或車票', '證件及票券', '確認行程時', '全家共用', 1, 'done', '', '', null],
+  ['護照 / 回鄉證', '證件及票券', '出發當天', '全家共用', 1, 'done', '', '', null],
+  ['簽證', '證件及票券', '確認行程時', '全家共用', 1, 'todo', '按需', '', null],
+  ['現金 或 八達通', '財務及交通', '提前兩天', '全家共用', 1, 'done', '', '', null],
+  ['奶粉', '飲食', '前一天', '仁仁', 4, 'todo', '', '按出行天數', { perDay: 1, addDays: 0, add: 0 }],
+  ['小朋友衣服', '衣物', '前一天', '仁仁', 6, 'todo', '', '比出行天數多 2 套', { perDay: 1, addDays: 0, add: 2 }],
+  ['泳衣', '衣物', '前一天', '仁仁', 1, 'na', '按需', '', null],
+  ['防曬霜', '藥物及護理', '前一天', '全家共用', 1, 'todo', '按需', '', null],
+  ['充電器', '電子設備', '前一天', '大人', 2, 'done', '', '兩條', null],
+  ['充電寶', '電子設備', '前一天', '大人', 1, 'todo', '', '', null],
+  ['電制要關好', '家居檢查', '出門前', '全家共用', 1, 'todo', '', '', null],
+  ['垃圾要倒', '家居檢查', '出門前', '全家共用', 1, 'todo', '', '', null],
+]
+const tplItem = (r, i) => ({ id: 'demo-' + i, name: r[0], category: r[1], prepTime: r[2], members: [r[3]], defaultQty: r[4], qtyRule: r[8], condition: r[6], note: r[7], sort: i })
+const listItem = (r, i) => ({ id: 'demo-' + i, fromTemplateId: 'demo-' + i, name: r[0], category: r[1], prepTime: r[2], members: [r[3]], qty: r[4], qtyRule: r[8], condition: r[6], note: r[7], status: r[5], sort: i })
+const FAKE_TPL = { config: PREP_CFG, items: PREP_ROWS.map(tplItem) }
+const FAKE_LIST = { note: '示範清單(假資料)', items: PREP_ROWS.map(listItem) }
+
+// 攔截 prep 兩張表:GET 回假資料,寫入(POST/PATCH)一律吞咗,絕不觸及真實 DB。trips 表不攔截(用真實公開標題)。
+async function mockPrep(page, slug) {
+  await page.route((u) => u.includes('/rest/v1/prep_templates') || u.includes('/rest/v1/prep_trip_lists'), (route) => {
+    const req = route.request()
+    const url = req.url()
+    if (req.method() !== 'GET') return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
+    let body
+    if (url.includes('prep_templates')) body = JSON.stringify({ data: FAKE_TPL })
+    else if (url.includes('trip_slug=eq.')) body = JSON.stringify({ data: FAKE_LIST })
+    else body = JSON.stringify([{ trip_slug: slug, data: FAKE_LIST }])
+    return route.fulfill({ status: 200, contentType: 'application/json', body })
+  })
+}
+
 // 揀最新(最近更新)嘅已公開行程 —— 只攞 slug,唔攞敏感資料
 async function latestSlug() {
   if (!SUPA_URL || !SUPA_KEY) return FALLBACK_SLUG
@@ -77,6 +120,10 @@ const openPlans = async (page) => {
   await c.click(); await page.waitForSelector('.tp2-pd', { timeout: 8000 })
   await page.locator('.tp2-pd').first().scrollIntoViewIfNeeded()
 }
+const openPrepTemplate = async (page) => {
+  const b = page.locator('.pp-tabs button', { hasText: '永久範本' }).first()
+  await b.click(); await page.waitForSelector('.pp-cat', { timeout: 8000 })
+}
 
 const SHOTS = (slug) => ([
   { id: 'home', label: '網站首頁', url: SITE, ready: 'body', wait: 1500 },
@@ -90,6 +137,10 @@ const SHOTS = (slug) => ([
   { id: 'plans', label: '度假方案', url: SITE + 'trip/#/t/' + slug, ready: '.tp2-herocard', act: openPlans },
   { id: 'budget', label: '旅行費用', url: SITE + 'trip/#/t/' + slug, ready: '.tp2-herocard', act: openTk('旅行費用') },
   { id: 'todo', label: '旅行待辦', url: SITE + 'trip/#/t/' + slug, ready: '.tp2-herocard', act: openTk('旅行待辦') },
+  // 出遊準備(假資料,見 mockPrep):首頁、永久範本、旅行準備清單
+  { id: 'prep-home', label: '出遊準備首頁', url: SITE + 'trip/#/prep', ready: '.pp-tabs' },
+  { id: 'prep-template', label: '出遊準備・永久範本', url: SITE + 'trip/#/prep', ready: '.pp-tabs', act: openPrepTemplate },
+  { id: 'prep-list', label: '出遊準備・旅行清單', url: SITE + 'trip/#/prep/' + slug, ready: '.pp-head' },
 ])
 
 async function run() {
@@ -104,6 +155,7 @@ async function run() {
   for (const w of WIDTHS) {
     const ctx = await browser.newContext({ viewport: { width: w, height: 880 }, deviceScaleFactor: 2, locale: 'zh-HK' })
     const page = await ctx.newPage()
+    await mockPrep(page, slug) // prep 頁用假資料,唔會攞真實私隱清單
     for (const s of SHOTS(slug)) {
       const base = `${s.id}-${w}`
       const entry = { id: s.id, label: s.label, width: w, url: s.url, time: new Date().toISOString() }
