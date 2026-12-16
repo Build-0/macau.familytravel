@@ -394,23 +394,22 @@ function Toolkit({ d, slug, restaurants, plans, pending, hasL3, credits, total, 
   const [open, setOpen] = useState(null)
   const ref = useRef(null)
   useEffect(() => { if (open && ref.current) ref.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) }, [open])
-  const goto = (id) => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
+  // 「地道美食」「度假方案」本身已經係頁面上獨立 section,工具箱唔再放跳轉掣(撳落去只係捲去已見嘅位,似冇反應)。
+  // 以下四格係撳落原地展開真實內容,先放工具箱。
   const cards = [
-    restaurants.length && { key: 'food', icon: 'food', label: '餐廳指南', sum: restaurants.length + '間地道美食', go: 'tp-food' },
     d.hotel && { key: 'hotel', icon: 'bed', label: '住宿資料', sum: hotelSum },
     (d.transport || []).length && { key: 'transport', icon: 'car', label: '交通安排', sum: transSum },
     d.budget && { key: 'budget', icon: 'wallet', label: '旅行費用', sum: total > 0 ? '已知小計 ' + money(total, d.budget.currency) : '待整理' },
-    plans.length >= 1 && { key: 'plans', icon: 'branch', label: '度假方案', sum: plans.length + '個備選目的地', go: 'tp-plans' },
     (pending.length || hasL3) && { key: 'todo', icon: 'check', label: '旅行待辦', sum: pending.length ? pending.length + '項待完成' : '資料與來源' },
   ].filter(Boolean)
   if (!cards.length) return null
-  const click = (c) => { if (c.go) { goto(c.go); return } setOpen((o) => (o === c.key ? null : c.key)) }
+  const click = (c) => setOpen((o) => (o === c.key ? null : c.key))
   return (
     <section className="tp2-sec">
       <h2 className="tp2-zh">旅行工具箱</h2>
       <div className="tp2-tks">
         {cards.map((c) => (
-          <button key={c.key} type="button" className={'tp2-tk' + (open === c.key ? ' on' : '')} aria-expanded={!c.go && open === c.key} onClick={() => click(c)}>
+          <button key={c.key} type="button" className={'tp2-tk' + (open === c.key ? ' on' : '')} aria-expanded={open === c.key} onClick={() => click(c)}>
             <span className="tp2-tk-i"><Ico k={c.icon} /></span>
             <span className="tp2-tk-t"><b>{c.label}</b><small>{c.sum}</small></span>
             <span className="tp2-tk-x"><Chev /></span>
