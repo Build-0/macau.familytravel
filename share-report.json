@@ -1,5 +1,5 @@
 {
- "builtAt": "2026-12-15T23:52:56.401Z",
+ "builtAt": "2026-12-16T02:20:35.743Z",
  "trips": {
   "sz-dino-7k3q": {
    "images": 6,
@@ -15,7 +15,8 @@
     "yangjiang-xmas-4d3n.days[1].items[0].image",
     "yangjiang-xmas-4d3n.days[1].items[6].image",
     "yangjiang-xmas-4d3n.days[2].items[0].image",
-    "yangjiang-xmas-4d3n.days[2].items[6].image"
+    "yangjiang-xmas-4d3n.days[2].items[6].image",
+    "yangjiang-xmas-4d3n.cover.image"
    ],
    "og": true
   }
