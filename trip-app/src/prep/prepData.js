@@ -2,13 +2,10 @@ import { supabase } from '../supabase.js'
 import { EMPTY_TEMPLATE, DEFAULT_CONFIG } from './seed.js'
 
 // ── 出遊準備:Supabase 讀寫 + 數量計算 + 由範本建立清單 ──
-// 私隱:prep_templates / prep_trip_lists 只 GRANT 俾 authenticated + 擁有者 RLS,
-// anon 完全冇權。所有 query 靠登入 session 自動限定擁有者。
+// 免登入、全家共用:prep_templates 係單一共用列(id='family'),
+// prep_trip_lists 以 trip_slug 為主鍵,anon 可讀寫(同 kids / 功課網一樣)。
 
-const uid = async () => {
-  const { data } = await supabase.auth.getUser()
-  return data?.user?.id || null
-}
+const TPL_ID = 'family'
 
 const newId = () => (crypto?.randomUUID ? crypto.randomUUID() : 'x' + Date.now() + Math.random().toString(16).slice(2))
 
@@ -43,7 +40,7 @@ const snapshot = (t, days) => ({
 
 // ── 範本 ──
 export async function loadTemplate() {
-  const { data, error } = await supabase.from('prep_templates').select('data').maybeSingle()
+  const { data, error } = await supabase.from('prep_templates').select('data').eq('id', TPL_ID).maybeSingle()
   if (error) throw error
   if (!data) return { ...EMPTY_TEMPLATE }
   const d = data.data || {}
@@ -54,11 +51,9 @@ export async function loadTemplate() {
 }
 
 export async function saveTemplate(tpl) {
-  const id = await uid()
-  if (!id) throw new Error('未登入')
   const { error } = await supabase
     .from('prep_templates')
-    .upsert({ user_id: id, data: tpl, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+    .upsert({ id: TPL_ID, data: tpl, updated_at: new Date().toISOString() }, { onConflict: 'id' })
   if (error) throw error
 }
 
@@ -77,11 +72,9 @@ export async function loadTripList(slug) {
 }
 
 export async function saveTripList(slug, data) {
-  const id = await uid()
-  if (!id) throw new Error('未登入')
   const { error } = await supabase
     .from('prep_trip_lists')
-    .upsert({ user_id: id, trip_slug: slug, data, updated_at: new Date().toISOString() }, { onConflict: 'user_id,trip_slug' })
+    .upsert({ trip_slug: slug, data, updated_at: new Date().toISOString() }, { onConflict: 'trip_slug' })
   if (error) throw error
 }
 

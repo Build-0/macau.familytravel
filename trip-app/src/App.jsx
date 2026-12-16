@@ -6,7 +6,6 @@ import TripPage, { tripSlug } from './TripPage.jsx'
 import TripsList from './TripsList.jsx'
 import PrepHome from './prep/PrepHome.jsx'
 import PrepTripList from './prep/PrepTripList.jsx'
-import PrepLocked from './prep/PrepLocked.jsx'
 import { SITE_BASE } from './site.js'
 
 // #/t/<slug>:公開行程頁;#/trips:行程一覽(公開);#/prep[/<slug>]:出遊準備(要登入);
@@ -31,11 +30,8 @@ export default function App() {
   useEffect(() => { if (r.page === 'home') window.location.replace(SITE_BASE) }, [r.page])
   if (r.page === 'trip') return <TripPage key={r.slug} slug={r.slug} />
   if (r.page === 'trips') return <TripsList />
-  if (r.page === 'prep') return (
-    <AuthGate whenLoggedOut={<PrepLocked />}>
-      {r.slug ? <PrepTripList key={r.slug} slug={r.slug} /> : <PrepHome />}
-    </AuthGate>
-  )
+  // 出遊準備:免登入,全家共用
+  if (r.page === 'prep') return r.slug ? <PrepTripList key={r.slug} slug={r.slug} /> : <PrepHome />
   if (r.page === 'manage') return (
     <AuthGate whenLoggedOut={<Login />}>
       <div className="shell">

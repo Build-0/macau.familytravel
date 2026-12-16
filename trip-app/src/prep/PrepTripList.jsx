@@ -85,7 +85,7 @@ export default function PrepTripList({ slug }) {
       <header className="pp-top">
         <button type="button" className="pp-back" onClick={back}>‹ 出遊準備</button>
         <b className="pp-top-t">{trip.title}</b>
-        <button type="button" className="pp-logout" onClick={() => supabase.auth.signOut()}>登出</button>
+        <span className="pp-back" aria-hidden="true" style={{ visibility: 'hidden' }}>‹</span>
       </header>
       {note && <div className="pp-note">{note}</div>}
 

@@ -47,7 +47,7 @@ export default function PrepHome() {
       <header className="pp-top">
         <a href={SITE_BASE} className="pp-back">‹ 首頁</a>
         <b className="pp-top-t">出遊準備</b>
-        <button type="button" className="pp-logout" onClick={() => supabase.auth.signOut()}>登出</button>
+        <span className="pp-back" aria-hidden="true" style={{ visibility: 'hidden' }}>‹ 首頁</span>
       </header>
 
       {err && <div className="pp-err">{err}</div>}
