@@ -176,6 +176,8 @@
 .pp-menu-btn{width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:none;border:0;font-size:20px;line-height:1;color:var(--pp-mute);cursor:pointer;padding:0;border-radius:8px}
 .pp-menu-back{position:fixed;inset:0;z-index:30}
 .pp-menu-pop{position:absolute;top:42px;right:0;z-index:31;background:#fff;border:1px solid var(--pp-line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.14);padding:5px;min-width:140px;display:flex;flex-direction:column}
+/* 卡片最後一項:向上彈,免超出卡片/畫面底被擋 */
+.pp-menu-pop.up{top:auto;bottom:42px;box-shadow:0 -10px 28px rgba(0,0,0,.14)}
 .pp-menu-pop button{text-align:left;background:none;border:0;padding:11px 12px;font-size:14px;font-weight:700;color:var(--pp-ink);cursor:pointer;border-radius:7px;white-space:nowrap}
 .pp-menu-pop button:active{background:var(--pp-tint2)}
 .pp-menu-pop button.danger{color:#c0392b}

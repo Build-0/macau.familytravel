@@ -157,8 +157,8 @@ export default function PrepTripList({ slug }) {
               <div key={key} className="pp-group">
                 <div className="pp-group-h"><b>{key}</b><span className="pp-group-p">{gp.done}/{gp.total}</span></div>
                 <div className="pp-rows">
-                  {gitems.map((it) => (
-                    <ItemRow key={it.id} it={it} days={days} groupBy={groupBy}
+                  {gitems.map((it, idx) => (
+                    <ItemRow key={it.id} it={it} days={days} groupBy={groupBy} menuUp={idx === gitems.length - 1}
                       onStatus={(s) => upd(it.id, { status: s })}
                       onQty={(qv) => upd(it.id, { qty: qv })}
                       onDel={it.fromTemplateId ? null : () => del(it.id)}
@@ -194,7 +194,7 @@ const CHECK = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 13l4 4L19 7" /></svg>
 )
 
-function ItemRow({ it, days, groupBy, onStatus, onQty, onDel, onName }) {
+function ItemRow({ it, days, groupBy, onStatus, onQty, onDel, onName, menuUp }) {
   const [qtyOpen, setQtyOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const auto = it.qtyRule ? computeQty(it, days) : null
@@ -253,7 +253,7 @@ function ItemRow({ it, days, groupBy, onStatus, onQty, onDel, onName }) {
         {menuOpen && (
           <>
             <div className="pp-menu-back" onClick={() => setMenuOpen(false)} />
-            <div className="pp-menu-pop">
+            <div className={'pp-menu-pop' + (menuUp ? ' up' : '')}>
               {na ? (
                 <button type="button" onClick={() => { onStatus('todo'); setMenuOpen(false) }}>恢復準備</button>
               ) : (
