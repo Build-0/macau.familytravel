@@ -135,9 +135,11 @@
 .pp-group-h{display:flex;align-items:center;justify-content:space-between;margin:16px 2px 7px}
 .pp-group-h b{font-size:14px;font-weight:800;color:var(--pp-green-d)}
 .pp-group-p{font-size:12px;color:var(--pp-mute);font-variant-numeric:tabular-nums}
-.pp-rows{background:var(--pp-card);border:1px solid var(--pp-line);border-radius:12px;overflow:hidden}
+/* 唔用 overflow:hidden,否則三點選單彈窗會被卡片邊界切走;改為第一/最後一行自己做圓角 */
+.pp-rows{background:var(--pp-card);border:1px solid var(--pp-line);border-radius:12px}
 .pp-row{display:flex;align-items:center;gap:6px;padding:2px 6px 2px 0;border-bottom:1px solid var(--pp-line)}
-.pp-row:last-child{border-bottom:0}
+.pp-row:first-child{border-top-left-radius:11px;border-top-right-radius:11px}
+.pp-row:last-child{border-bottom:0;border-bottom-left-radius:11px;border-bottom-right-radius:11px}
 .pp-row.s-done{background:#f5fbf8}
 .pp-row.s-na{background:#fafbfb}
 
