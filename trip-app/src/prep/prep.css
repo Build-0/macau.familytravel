@@ -125,8 +125,13 @@
 .pp-seg button{flex:1;border:0;background:none;padding:8px 4px;font-size:13px;font-weight:700;color:var(--pp-soft);cursor:pointer}
 .pp-seg button.on{background:var(--pp-green);color:#fff}
 .pp-search{border:1px solid var(--pp-line);border-radius:10px;padding:9px 12px;font-size:14px;background:#fff}
-.pp-filter-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.pp-only{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--pp-soft);font-weight:700;white-space:nowrap}
+.pp-filter-row{display:flex;gap:10px;align-items:center}
+/* 成員篩選:文字分頁 + 底線(取代膠囊),可左右滑 */
+.pp-mtabs{flex:1;min-width:0;display:flex;gap:1px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.pp-mtabs::-webkit-scrollbar{display:none}
+.pp-mtab{flex:none;border:0;background:none;padding:6px 10px 5px;font-size:13.5px;font-weight:700;color:var(--pp-soft);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+.pp-mtab.on{color:var(--pp-green-d);border-bottom-color:var(--pp-green)}
+.pp-only{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--pp-soft);font-weight:700;white-space:nowrap}
 .pp-only input{width:17px;height:17px;accent-color:var(--pp-green)}
 .pp-inline-msg{margin:10px 14px 0;font-size:12.5px;font-weight:700;color:var(--pp-green-d);background:var(--pp-tint);border-radius:8px;padding:7px 11px}
 

@@ -128,22 +128,20 @@ export default function PrepTripList({ slug }) {
 
           <div className="pp-controls">
             <div className="pp-seg">
-              {[['prepTime', '按時間'], ['category', '按類別'], ['member', '按成員']].map(([k, l]) => (
+              {[['prepTime', '按時間'], ['category', '按類別']].map(([k, l]) => (
                 <button key={k} type="button" className={groupBy === k ? 'on' : ''}
-                  onClick={() => { setGroupBy(k); if (k === 'member') setMember('') }}>{l}</button>
+                  onClick={() => setGroupBy(k)}>{l}</button>
               ))}
             </div>
             <input className="pp-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜尋物資…" />
             <div className="pp-filter-row">
-              {/* 按成員分組時唔再顯示成員篩選(已經按成員分咗區,避免同「按成員」重複) */}
-              {groupBy !== 'member' && (
-                <>
-                  <button type="button" className={'pp-chip' + (member === '' ? ' on' : '')} onClick={() => setMember('')}>全部</button>
-                  {(tpl.config.members || []).map((m) => (
-                    <button type="button" key={m} className={'pp-chip' + (member === m ? ' on' : '')} onClick={() => setMember(member === m ? '' : m)}>{m}</button>
-                  ))}
-                </>
-              )}
+              {/* 成員篩選:文字分頁 + 底線,可左右滑(取代膠囊;「按成員」已由此取代) */}
+              <div className="pp-mtabs">
+                <button type="button" className={'pp-mtab' + (member === '' ? ' on' : '')} onClick={() => setMember('')}>全部</button>
+                {(tpl.config.members || []).map((m) => (
+                  <button type="button" key={m} className={'pp-mtab' + (member === m ? ' on' : '')} onClick={() => setMember(m)}>{m}</button>
+                ))}
+              </div>
               <label className="pp-only"><input type="checkbox" checked={onlyTodo} onChange={(e) => setOnlyTodo(e.target.checked)} /> 只顯示未準備</label>
             </div>
           </div>
