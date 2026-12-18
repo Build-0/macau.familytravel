@@ -24,12 +24,14 @@ export default function PrepTripList({ slug }) {
   const [msg, setMsg] = useState('')
   const [groupBy, setGroupBy] = useState('prepTime') // 預設按準備時間
   const [member, setMember] = useState('')
-  const [onlyTodo, setOnlyTodo] = useState(false)
+  const [statusFilter, setStatusFilter] = useState('all') // all | todo | na
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState(false)
   const idleT = useRef(0)
   const msgT = useRef(0)
   const lastNext = useRef(null)
+  const topRef = useRef(null)
+  const [topH, setTopH] = useState(0) // 綠色頂欄高度 → 篩選列 sticky 貼喺其下
 
   useEffect(() => {
     (async () => {
@@ -44,6 +46,17 @@ export default function PrepTripList({ slug }) {
       } catch (e) { setErr(e.message || String(e)) }
     })()
   }, [slug])
+
+  // 量度綠色頂欄高度,令篩選列 sticky 時貼喺頂欄下面(唔會被遮)
+  useEffect(() => {
+    const el = topRef.current
+    if (!el) return
+    const upd = () => setTopH(el.offsetHeight)
+    upd()
+    const ro = new ResizeObserver(upd); ro.observe(el)
+    window.addEventListener('resize', upd)
+    return () => { ro.disconnect(); window.removeEventListener('resize', upd) }
+  }, [list, trip])
 
   const days = tripDays(trip)
   const toIdle = () => { clearTimeout(idleT.current); idleT.current = setTimeout(() => setSaveState('idle'), 1600) }
@@ -81,10 +94,10 @@ export default function PrepTripList({ slug }) {
     if (!list) return []
     let arr = list.items
     if (member) arr = arr.filter((it) => (it.members || []).includes(member))
-    if (onlyTodo) arr = arr.filter((it) => it.status === 'todo')
+    if (statusFilter !== 'all') arr = arr.filter((it) => it.status === statusFilter)
     if (q.trim()) { const s = q.trim().toLowerCase(); arr = arr.filter((it) => (it.name || '').toLowerCase().includes(s) || (it.note || '').toLowerCase().includes(s)) }
     return arr
-  }, [list, member, onlyTodo, q])
+  }, [list, member, statusFilter, q])
 
   const groups = useMemo(() => tpl ? groupItems(visible, groupBy, tpl.config) : [], [visible, groupBy, tpl])
   const overall = list ? progress(list.items) : null
@@ -95,7 +108,7 @@ export default function PrepTripList({ slug }) {
 
   return (
     <div className="pp-wrap">
-      <header className="pp-top">
+      <header ref={topRef} className="pp-top">
         <button type="button" className="pp-back" onClick={back}>‹ 出遊準備</button>
         <b className="pp-top-t">物資準備</b>
         <span className="pp-back" aria-hidden="true" style={{ visibility: 'hidden' }}>‹ 出遊準備</span>
@@ -126,23 +139,30 @@ export default function PrepTripList({ slug }) {
             </div>
           </div>
 
-          <div className="pp-controls">
-            <div className="pp-seg">
-              {[['prepTime', '按時間'], ['category', '按類別']].map(([k, l]) => (
-                <button key={k} type="button" className={groupBy === k ? 'on' : ''}
-                  onClick={() => setGroupBy(k)}>{l}</button>
+          <div className="pp-controls" style={{ top: topH }}>
+            <div className="pp-search-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M21 21l-3.8-3.8" /></svg>
+              <input className="pp-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜尋物資…" />
+            </div>
+            {/* 成員:文字分頁 + 底線,可左右滑 */}
+            <div className="pp-mtabs">
+              <button type="button" className={'pp-mtab' + (member === '' ? ' on' : '')} onClick={() => setMember('')}>全部</button>
+              {(tpl.config.members || []).map((m) => (
+                <button type="button" key={m} className={'pp-mtab' + (member === m ? ' on' : '')} onClick={() => setMember(m)}>{m}</button>
               ))}
             </div>
-            <input className="pp-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜尋物資…" />
-            <div className="pp-filter-row">
-              {/* 成員篩選:文字分頁 + 底線,可左右滑(取代膠囊;「按成員」已由此取代) */}
-              <div className="pp-mtabs">
-                <button type="button" className={'pp-mtab' + (member === '' ? ' on' : '')} onClick={() => setMember('')}>全部</button>
-                {(tpl.config.members || []).map((m) => (
-                  <button type="button" key={m} className={'pp-mtab' + (member === m ? ' on' : '')} onClick={() => setMember(m)}>{m}</button>
+            {/* 底行:左=分組方式,右=狀態篩選(一次過涵蓋 未準備 / 不適用) */}
+            <div className="pp-ctl-row">
+              <div className="pp-seg g">
+                {[['prepTime', '時間'], ['category', '類別']].map(([k, l]) => (
+                  <button key={k} type="button" className={groupBy === k ? 'on' : ''} onClick={() => setGroupBy(k)}>{l}</button>
                 ))}
               </div>
-              <label className="pp-only"><input type="checkbox" checked={onlyTodo} onChange={(e) => setOnlyTodo(e.target.checked)} /> 只顯示未準備</label>
+              <div className="pp-seg s">
+                {[['all', '全部'], ['todo', '未準備'], ['na', '不適用']].map(([k, l]) => (
+                  <button key={k} type="button" className={statusFilter === k ? 'on' : ''} onClick={() => setStatusFilter(k)}>{l}</button>
+                ))}
+              </div>
             </div>
           </div>
 

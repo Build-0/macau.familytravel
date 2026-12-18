@@ -120,19 +120,24 @@
 .pp-prog-stats .dim{color:var(--pp-mute);font-size:12.5px}
 
 /* 控制:切換 / 搜尋 / 篩選(精簡) */
-.pp-controls{padding:10px 14px;display:flex;flex-direction:column;gap:8px;background:var(--pp-tint2);border-bottom:1px solid var(--pp-line)}
+/* 控制區:sticky 凍結喺綠色頂欄下(top 由 JS 量度頂欄高度設定),方便碌清單時篩選 */
+.pp-controls{padding:10px 14px;display:flex;flex-direction:column;gap:9px;background:var(--pp-tint2);border-bottom:1px solid var(--pp-line);position:sticky;z-index:15}
 .pp-seg{display:flex;background:#fff;border:1px solid var(--pp-line);border-radius:10px;overflow:hidden}
-.pp-seg button{flex:1;border:0;background:none;padding:8px 4px;font-size:13px;font-weight:700;color:var(--pp-soft);cursor:pointer}
+.pp-seg button{flex:1;border:0;background:none;padding:9px 4px;font-size:13px;font-weight:700;color:var(--pp-soft);cursor:pointer;white-space:nowrap}
 .pp-seg button.on{background:var(--pp-green);color:#fff}
-.pp-search{border:1px solid var(--pp-line);border-radius:10px;padding:9px 12px;font-size:14px;background:#fff}
-.pp-filter-row{display:flex;gap:10px;align-items:center}
+/* 搜尋:大啲、清楚,帶放大鏡圖標 */
+.pp-search-wrap{position:relative;display:flex;align-items:center}
+.pp-search-wrap svg{position:absolute;left:12px;width:17px;height:17px;color:var(--pp-mute);pointer-events:none}
+.pp-search{width:100%;border:1px solid var(--pp-line);border-radius:10px;padding:11px 12px 11px 37px;font-size:14px;background:#fff}
 /* 成員篩選:文字分頁 + 底線(取代膠囊),可左右滑 */
-.pp-mtabs{flex:1;min-width:0;display:flex;gap:1px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.pp-mtabs{display:flex;gap:1px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .pp-mtabs::-webkit-scrollbar{display:none}
-.pp-mtab{flex:none;border:0;background:none;padding:6px 10px 5px;font-size:13.5px;font-weight:700;color:var(--pp-soft);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+.pp-mtab{flex:none;border:0;background:none;padding:5px 11px;font-size:13.5px;font-weight:700;color:var(--pp-soft);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
 .pp-mtab.on{color:var(--pp-green-d);border-bottom-color:var(--pp-green)}
-.pp-only{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--pp-soft);font-weight:700;white-space:nowrap}
-.pp-only input{width:17px;height:17px;accent-color:var(--pp-green)}
+/* 底行:左=分組方式(時間/類別),右=狀態篩選(全部/未準備/不適用) */
+.pp-ctl-row{display:flex;gap:8px}
+.pp-ctl-row .pp-seg.g{flex:2}
+.pp-ctl-row .pp-seg.s{flex:3}
 .pp-inline-msg{margin:10px 14px 0;font-size:12.5px;font-weight:700;color:var(--pp-green-d);background:var(--pp-tint);border-radius:8px;padding:7px 11px}
 
 /* 分組 + 清單(列表式,細分隔線) */
