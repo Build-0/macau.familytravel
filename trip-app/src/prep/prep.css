@@ -3,6 +3,7 @@
   --pp-green:#0f6f57; --pp-green-d:#0a5543; --pp-tint:#e9f3ef; --pp-tint2:#f3f8f6;
   --pp-ink:#16302a; --pp-soft:#5c706a; --pp-mute:#8ba097; --pp-line:#dde8e3;
   --pp-card:#fff; --pp-paper:#f2f6f4; --pp-done:#17936a; --pp-na:#9aa7a2;
+  --pp-blue:#1766b3; --pp-blue-d:#0f5091; --pp-blue-tint:#e7f1fc;
   max-width:620px;margin:0 auto;min-height:100vh;background:var(--pp-paper);
   color:var(--pp-ink);font-family:'Noto Sans TC','PingFang TC',system-ui,sans-serif;
   padding:0 0 calc(60px + env(safe-area-inset-bottom));line-height:1.55;
@@ -320,8 +321,8 @@
 .pp-packing-location.on{background:var(--pp-green);color:white;border-color:var(--pp-green)}
 .pp-packing-row{flex-wrap:wrap}
 .pp-packing-tags{align-self:flex-start;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:2px 0;border:0;background:transparent;text-align:left;cursor:pointer;min-height:27px}
-.pp-packing-tag{display:inline-flex;align-items:center;gap:3px;background:var(--pp-tint2);color:var(--pp-soft);padding:3px 6px;border-radius:5px;font-size:11.5px;font-weight:650;white-space:nowrap}
-.pp-packing-tag.bag{background:var(--pp-tint);color:var(--pp-green-d)}
+.pp-packing-tag{display:inline-flex;align-items:center;gap:3px;background:var(--pp-tint);color:var(--pp-green-d);padding:3px 6px;border-radius:5px;font-size:11.5px;font-weight:650;white-space:nowrap}
+.pp-packing-tag.bag{background:var(--pp-blue-tint);color:var(--pp-blue-d)}
 .pp-packing-tag svg,.pp-packing-fields svg{width:14px;height:14px;flex:none}
 .pp-packing-row .pp-qty-chip{min-height:38px}
 .pp-packing-editor{flex:0 0 100%;min-width:0;padding:12px 10px 11px;background:var(--pp-tint);border-top:1px solid var(--pp-line);border-radius:0 0 9px 9px}
