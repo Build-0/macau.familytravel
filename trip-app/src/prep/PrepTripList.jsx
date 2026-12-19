@@ -577,5 +577,7 @@ function groupItems(items, groupBy, config) {
     const ia = order.indexOf(a), ib = order.indexOf(b)
     return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib)
   })
-  return keys.map((k) => [k, groups.get(k)])
+  // 每個分組內一律按 item 原本 sort 次序排(新增／拆開嘅項目先唔會飛咗去最後)
+  const bySort = (a, b) => (Number(a.sort) || 0) - (Number(b.sort) || 0)
+  return keys.map((k) => [k, groups.get(k).slice().sort(bySort)])
 }
