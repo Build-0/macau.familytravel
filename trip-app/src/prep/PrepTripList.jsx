@@ -385,9 +385,10 @@ function ItemRow({ it, days, groupBy, onStatus, onQty, onDel, onName, menuUp }) 
   const na = it.status === 'na'
   const done = it.status === 'done'
   const isExtra = !it.fromTemplateId
-  // 德德及仁德共用衣物：即使預設 1 件／0 件，都要可以修改數量。
-  const childClothes = it.category === '衣物' && (it.members || []).some((m) => m === '德德' || m === '仁德共用')
-  const showQty = childClothes || Number(it.qty) > 1 || !!it.qtyRule || isExtra
+  // 衣物／藥物及護理／飲食 呢啲「物資」類,數量成日要調整(衫褲襪、尿片、濕巾、奶等),一律可改;
+  // 其餘(證件/財務/家居檢查/其他等)維持淨係 qty>1、有數量規則或本次專用項目先顯示。
+  const qtyCat = it.category === '衣物' || it.category === '藥物及護理' || it.category === '飲食'
+  const showQty = qtyCat || Number(it.qty) > 1 || !!it.qtyRule || isExtra
 
   // meta:移除同當前分組標題重複嘅文字
   const meta = []
