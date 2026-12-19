@@ -3,6 +3,7 @@ import { supabase } from '../supabase.js'
 import {
   loadTemplate, loadTripList, saveTripList, buildListFromTemplate,
   syncNewFromTemplate, extraTripItem, computeQty, progress, tripDays,
+  cacheGet, cacheSet,
 } from './prepData.js'
 import { FilterGlyph, MemberFilter } from './PrepFilters.jsx'
 import './prep.css'
@@ -17,9 +18,10 @@ function dateRange(trip) {
 
 // #/prep/<slug>:某次旅行嘅獨立準備清單
 export default function PrepTripList({ slug }) {
-  const [trip, setTrip] = useState(null)
-  const [tpl, setTpl] = useState(null)
-  const [list, setList] = useState(undefined) // undefined=載入中, null=未建立, {note,items}
+  // 由本地快取即時顯示(stale-while-revalidate),fetch 返到再更新
+  const [trip, setTrip] = useState(() => cacheGet('trip_' + slug) ?? null)
+  const [tpl, setTpl] = useState(() => cacheGet('tpl') ?? null)
+  const [list, setList] = useState(() => cacheGet('list_' + slug)) // undefined=載入中, null=未建立, {note,items}
   const [err, setErr] = useState('')
   const [saveState, setSaveState] = useState('idle') // idle | saving | saved | error
   const [msg, setMsg] = useState('')
@@ -35,10 +37,21 @@ export default function PrepTripList({ slug }) {
   const topRef = useRef(null)
   const [topH, setTopH] = useState(0) // 綠色頂欄高度 → 篩選列 sticky 貼喺其下
 
+  // 寫快取:本次清單 + 更新「旅行清單 index」嘅進度快取(令返到 index 即時睇到新進度)
+  const cacheList = (data) => {
+    cacheSet('list_' + slug, data)
+    const m = cacheGet('lists') || {}
+    m[slug] = progress(data?.items || [])
+    cacheSet('lists', m)
+  }
+
   useEffect(() => {
     // trip 只攞 days(含每日日期做日期範圍),唔攞成份行程 data(住宿/交通/預算等),慳 payload。
     // 範本留喺一齊載:items 分組要用範本 config 排序,否則會先出空白再彈 items。
-    (async () => {
+    // 切換行程時先套返該 slug 嘅快取(即時顯示),再 fetch
+    setTrip(cacheGet('trip_' + slug) ?? null)
+    setList(cacheGet('list_' + slug))
+    ;(async () => {
       try {
         const [{ data: tr, error: te }, t, l] = await Promise.all([
           supabase.from('trips').select('slug,title,days:data->days').eq('slug', slug).maybeSingle(),
@@ -46,8 +59,10 @@ export default function PrepTripList({ slug }) {
           loadTripList(slug),
         ])
         if (te) throw te
-        setTrip(tr ? { slug: tr.slug, title: tr.title, data: { days: tr.days } } : null)
-        setTpl(t); setList(l)
+        const shaped = tr ? { slug: tr.slug, title: tr.title, data: { days: tr.days } } : null
+        setTrip(shaped); if (shaped) cacheSet('trip_' + slug, shaped)
+        setTpl(t); cacheSet('tpl', t)
+        setList(l); cacheList(l)
       } catch (e) { setErr(e.message || String(e)) }
     })()
   }, [slug])
@@ -68,7 +83,7 @@ export default function PrepTripList({ slug }) {
   const flashMsg = (m) => { setMsg(m); clearTimeout(msgT.current); msgT.current = setTimeout(() => setMsg(''), 2600) }
 
   const persist = async (next) => {
-    setList(next); lastNext.current = next; setSaveState('saving'); clearTimeout(idleT.current)
+    setList(next); cacheList(next); lastNext.current = next; setSaveState('saving'); clearTimeout(idleT.current)
     try { await saveTripList(slug, next); setSaveState('saved'); toIdle() }
     catch (e) { setSaveState('error') }
   }
@@ -79,7 +94,7 @@ export default function PrepTripList({ slug }) {
     try {
       const l = buildListFromTemplate(tpl, days)
       setSaveState('saving'); await saveTripList(slug, l)
-      setList(l); setSaveState('saved'); toIdle()
+      setList(l); cacheList(l); setSaveState('saved'); toIdle()
     } catch (e) { setErr(e.message || String(e)); setSaveState('error') }
     setBusy(false)
   }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../supabase.js'
 import { SITE_BASE } from '../site.js'
-import { loadTemplate, saveTemplate, makeItem, loadTripList, progress, tripDays } from './prepData.js'
+import { loadTemplate, saveTemplate, makeItem, loadTripList, progress, tripDays, cacheGet, cacheSet } from './prepData.js'
 import { FilterGlyph, MemberFilter } from './PrepFilters.jsx'
 import './prep.css'
 
@@ -10,9 +10,10 @@ const go = (hash) => { window.location.hash = hash }
 // #/prep:揀旅行 + 永久範本管理
 export default function PrepHome() {
   const [tab, setTab] = useState('trips')
-  const [trips, setTrips] = useState(null)
-  const [lists, setLists] = useState({}) // slug -> {done,total,pct}
-  const [tpl, setTpl] = useState(null)
+  // 由本地快取即時顯示(stale-while-revalidate),fetch 返到再更新
+  const [trips, setTrips] = useState(() => cacheGet('trips') ?? null)
+  const [lists, setLists] = useState(() => cacheGet('lists') ?? {}) // slug -> {done,total,pct}
+  const [tpl, setTpl] = useState(() => cacheGet('tpl') ?? null)
   const [err, setErr] = useState('')
   const [saveState, setSaveState] = useState('idle') // idle | saving | saved | error
   const idleT = useRef(0)
@@ -30,14 +31,15 @@ export default function PrepHome() {
           supabase.from('prep_trip_lists').select('trip_slug,data'),
         ])
         if (te) throw te
-        setTrips((tr || []).map((r) => ({ slug: r.slug, title: r.title, data: { days: r.days } })))
+        const shaped = (tr || []).map((r) => ({ slug: r.slug, title: r.title, data: { days: r.days } }))
+        setTrips(shaped); cacheSet('trips', shaped)
         const m = {}
         ;(listRows.data || []).forEach((r) => { m[r.trip_slug] = progress(r.data?.items || []) })
-        setLists(m)
+        setLists(m); cacheSet('lists', m)
       } catch (e) { setErr(e.message || String(e)) }
     })()
     // 永久範本獨立載入(只喺「永久範本」tab / 建立清單時先用到),唔好阻住旅行清單顯示。
-    loadTemplate().then(setTpl).catch((e) => setErr(e.message || String(e)))
+    loadTemplate().then((t) => { setTpl(t); cacheSet('tpl', t) }).catch((e) => setErr(e.message || String(e)))
   }, [])
 
   useEffect(() => {
@@ -55,7 +57,7 @@ export default function PrepHome() {
 
   // 改範本:即時更新本地 + 存 Supabase
   const persist = async (next) => {
-    setTpl(next); lastNext.current = next; setSaveState('saving'); clearTimeout(idleT.current)
+    setTpl(next); cacheSet('tpl', next); lastNext.current = next; setSaveState('saving'); clearTimeout(idleT.current)
     try { await saveTemplate(next); setSaveState('saved'); toIdle() }
     catch (e) { setSaveState('error') }
   }

@@ -9,6 +9,18 @@ const TPL_ID = 'family'
 
 const newId = () => (crypto?.randomUUID ? crypto.randomUUID() : 'x' + Date.now() + Math.random().toString(16).slice(2))
 
+// ── 本地快取(stale-while-revalidate)──
+// Supabase 免費版每個查詢都要 ~0.7–1 秒,令每次入 prep 都要「載入中…」。
+// 快取上次結果,一入頁即刻用快取顯示,背景再 fetch 最新、靜靜更新。
+// 快取只係加速顯示,真實資料永遠以 Supabase fetch 為準。
+const CK = (k) => 'pp_cache_' + k
+export function cacheGet(k) {
+  try { const s = localStorage.getItem(CK(k)); return s ? JSON.parse(s) : undefined } catch { return undefined }
+}
+export function cacheSet(k, v) {
+  try { localStorage.setItem(CK(k), JSON.stringify(v)) } catch { /* 容量滿/私密模式:略過 */ }
+}
+
 // 出遊天數 = 行程 days 陣列長度(至少 1)
 export const tripDays = (trip) => Math.max(1, (trip?.data?.days || []).length || 0)
 
