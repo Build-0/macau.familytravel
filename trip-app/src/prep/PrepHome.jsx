@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../supabase.js'
 import { SITE_BASE } from '../site.js'
 import { loadTemplate, saveTemplate, makeItem, loadTripList, progress, tripDays } from './prepData.js'
+import { FilterGlyph, MemberFilter } from './PrepFilters.jsx'
 import './prep.css'
 
 const go = (hash) => { window.location.hash = hash }
@@ -16,6 +17,8 @@ export default function PrepHome() {
   const [saveState, setSaveState] = useState('idle') // idle | saving | saved | error
   const idleT = useRef(0)
   const lastNext = useRef(null)
+  const topRef = useRef(null)
+  const [topH, setTopH] = useState(0)
 
   useEffect(() => {
     (async () => {
@@ -35,6 +38,17 @@ export default function PrepHome() {
     })()
   }, [])
 
+  useEffect(() => {
+    const el = topRef.current
+    if (!el) return
+    const measure = () => setTopH(el.offsetHeight)
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    window.addEventListener('resize', measure)
+    return () => { ro.disconnect(); window.removeEventListener('resize', measure) }
+  }, [])
+
   const toIdle = () => { clearTimeout(idleT.current); idleT.current = setTimeout(() => setSaveState('idle'), 1600) }
 
   // 改範本:即時更新本地 + 存 Supabase
@@ -47,7 +61,7 @@ export default function PrepHome() {
 
   return (
     <div className="pp-wrap">
-      <header className="pp-top">
+      <header ref={topRef} className="pp-top">
         <a href={SITE_BASE} className="pp-back">‹ 首頁</a>
         <b className="pp-top-t">出遊準備</b>
         <SaveBadge state={saveState} onRetry={retry} />
@@ -84,7 +98,7 @@ export default function PrepHome() {
         </section>
       )}
 
-      {tab === 'template' && tpl && <TemplateEditor tpl={tpl} persist={persist} />}
+      {tab === 'template' && tpl && <TemplateEditor tpl={tpl} persist={persist} topH={topH} />}
       {tab === 'template' && !tpl && <p className="pp-muted">載入中…</p>}
     </div>
   )
@@ -97,16 +111,48 @@ function SaveBadge({ state, onRetry }) {
 }
 
 // ── 永久範本編輯:分類分組 + 新增/編輯/刪除/排序 + config ──
-function TemplateEditor({ tpl, persist }) {
+function TemplateEditor({ tpl, persist, topH }) {
   const { config, items } = tpl
   const [openId, setOpenId] = useState(null)
   const [showCfg, setShowCfg] = useState(false)
+  const [member, setMember] = useState('')
+  const [category, setCategory] = useState('')
+  const [prepTime, setPrepTime] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [q, setQ] = useState('')
+
+  const cats = config.categories || []
+  const times = config.times || []
+  const members = config.members || []
+  const effectiveCategory = category === '（未分類）' || cats.includes(category) ? category : ''
+  const effectiveTime = prepTime === '（未定時間）' || times.includes(prepTime) ? prepTime : ''
+  const effectiveMember = members.includes(member) ? member : ''
+  const catOf = (it) => cats.includes(it.category) ? it.category : '（未分類）'
+  const timeOf = (it) => times.includes(it.prepTime) ? it.prepTime : '（未定時間）'
+  const filtered = Boolean(effectiveMember || effectiveCategory || effectiveTime || q.trim())
+  const search = q.trim().toLowerCase()
+  const visibleItems = items.filter((it) => {
+    // 保持正在編輯的列可見，避免改名、改分類或成員途中被篩走。
+    if (it.id === openId) return true
+    if (effectiveMember && !(it.members || []).includes(effectiveMember)) return false
+    if (effectiveCategory && catOf(it) !== effectiveCategory) return false
+    if (effectiveTime && timeOf(it) !== effectiveTime) return false
+    if (search && ![it.name, it.note, it.condition].some((x) => String(x || '').toLowerCase().includes(search))) return false
+    return true
+  })
+  const clearFilters = () => { setMember(''); setCategory(''); setPrepTime(''); setQ(''); setSearchOpen(false); setOpenId(null) }
+  const changeFilter = (setter, value) => { setOpenId(null); setter(value) }
 
   const setItems = (next) => persist({ ...tpl, items: next.map((it, i) => ({ ...it, sort: i })) })
   const setConfig = (next) => persist({ ...tpl, config: next })
 
   const addItem = (category) => {
-    const it = makeItem({ category })
+    const it = makeItem({
+      category: category === '（未分類）' ? '' : category,
+      members: effectiveMember ? [effectiveMember] : [],
+      prepTime: effectiveTime && effectiveTime !== '（未定時間）' ? effectiveTime : '',
+    })
+    setQ('')
     setItems([...items, it])
     setOpenId(it.id)
   }
@@ -122,23 +168,62 @@ function TemplateEditor({ tpl, persist }) {
   }
 
   // 類別排序分組
-  const cats = config.categories || []
   const byCat = {}
   ;[...cats, '（未分類）'].forEach((c) => (byCat[c] = []))
-  items.forEach((it) => { const c = cats.includes(it.category) ? it.category : '（未分類）'; (byCat[c] = byCat[c] || []).push(it) })
+  visibleItems.forEach((it) => { const c = catOf(it); (byCat[c] = byCat[c] || []).push(it) })
 
   return (
-    <section className="pp-sec">
+    <section className="pp-sec pp-template-editor">
+      <div className="pp-controls pp-template-controls" style={{ top: topH }}>
+        <MemberFilter members={members} value={effectiveMember} onChange={(v) => changeFilter(setMember, v)} />
+        <div className="pp-filter-toolbar">
+          <div className={'pp-filter-select' + (effectiveCategory ? ' active' : '')}>
+            <FilterGlyph name="grid" className="pp-select-leading" />
+            <select aria-label="篩選物資類別" value={effectiveCategory} onChange={(e) => changeFilter(setCategory, e.target.value)}>
+              <option value="">所有類別</option>
+              {cats.map((c) => <option key={c} value={c}>{c}</option>)}
+              <option value="（未分類）">未分類</option>
+            </select>
+            <FilterGlyph name="chevron" className="pp-select-chevron" />
+          </div>
+          <div className={'pp-filter-select' + (effectiveTime ? ' active' : '')}>
+            <FilterGlyph name="calendar" className="pp-select-leading" />
+            <select aria-label="篩選準備時間" value={effectiveTime} onChange={(e) => changeFilter(setPrepTime, e.target.value)}>
+              <option value="">所有時間</option>
+              {times.map((t) => <option key={t} value={t}>{t}</option>)}
+              <option value="（未定時間）">未定時間</option>
+            </select>
+            <FilterGlyph name="chevron" className="pp-select-chevron" />
+          </div>
+          <button type="button" className={'pp-search-toggle' + (searchOpen ? ' on' : '')}
+            aria-label={searchOpen ? '關閉並清除搜尋' : '搜尋物資'} aria-expanded={searchOpen}
+            onClick={() => { if (searchOpen) changeFilter(setQ, ''); setSearchOpen(!searchOpen) }}>
+            <FilterGlyph name={searchOpen ? 'close' : 'search'} />
+          </button>
+        </div>
+        {searchOpen && <div className="pp-search-wrap">
+          <FilterGlyph name="search" />
+          <input className="pp-search" autoFocus value={q} aria-label="搜尋範本物資"
+            onChange={(e) => changeFilter(setQ, e.target.value)} placeholder="搜尋物資或備註…" />
+        </div>}
+        <div className="pp-template-results">
+          <span aria-live="polite">{filtered ? `顯示 ${visibleItems.length} / ${items.length} 項` : `${items.length} 項物資`}</span>
+          {filtered && <button type="button" onClick={clearFilters}>清除篩選</button>}
+        </div>
+      </div>
       <div className="pp-cfg-row">
         <button type="button" className="pp-btn ghost sm" onClick={() => setShowCfg((v) => !v)}>
           {showCfg ? '收起分類設定' : '分類設定'}
         </button>
-        <small className="pp-muted">{items.length} 項物資</small>
+
       </div>
       {showCfg && <ConfigEditor config={config} setConfig={setConfig} />}
 
+      {visibleItems.length === 0 && <p className="pp-muted">冇符合篩選條件嘅物資。</p>}
+      {filtered && visibleItems.length === 0 && !effectiveCategory &&
+        <button type="button" className="pp-add" onClick={() => addItem('')}>+ 新增物資</button>}
       {Object.keys(byCat).map((c) => (
-        (byCat[c].length > 0 || c !== '（未分類）') && (
+        (byCat[c].length > 0 || (!filtered && c !== '（未分類）') || (effectiveCategory === c && c !== '（未分類）')) && (
           <div key={c} className="pp-cat">
             <div className="pp-cat-h"><b>{c}</b><span>{byCat[c].length}</span></div>
             {byCat[c].map((it) => (
