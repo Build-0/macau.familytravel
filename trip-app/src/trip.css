@@ -372,6 +372,7 @@
 /* 工具箱展開面板 */
 .tp2-panel { margin-top: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; scroll-margin-top: 12px; }
 .tp2-block > :first-child { margin-top: 0; }
+.tp2-hotel-more { margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--line, #d8e0da); }
 .tp2-bh { font-size: 17px; font-weight: 700; color: var(--ink); line-height: 1.4; }
 .tp2-bp { font-size: 14.5px; color: var(--soft); margin-top: 4px !important; line-height: 1.6; }
 .tp2-tr + .tp2-tr { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }

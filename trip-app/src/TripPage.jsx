@@ -55,7 +55,7 @@ function dedupeImages(d) {
     for (const g of day.gallery || []) take(g)
     for (const it of day.items || []) take(it)
   }
-  take(c.hotel)
+  for (const h of c.hotels || (c.hotel ? [c.hotel] : [])) take(h)
   for (const t of c.transport || []) take(t)
   return c
 }
@@ -396,8 +396,9 @@ function Toolkit({ d, slug, restaurants, plans, pending, hasL3, credits, total, 
   useEffect(() => { if (open && ref.current) ref.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) }, [open])
   // 「地道美食」「度假方案」本身已經係頁面上獨立 section,工具箱唔再放跳轉掣(撳落去只係捲去已見嘅位,似冇反應)。
   // 以下四格係撳落原地展開真實內容,先放工具箱。
+  const hotels = d.hotels || (d.hotel ? [d.hotel] : [])
   const cards = [
-    d.hotel && { key: 'hotel', icon: 'bed', label: '住宿資料', sum: hotelSum },
+    hotels.length && { key: 'hotel', icon: 'bed', label: '住宿資料', sum: hotelSum },
     (d.transport || []).length && { key: 'transport', icon: 'car', label: '交通安排', sum: transSum },
     d.budget && { key: 'budget', icon: 'wallet', label: '旅行費用', sum: total > 0 ? '已知小計 ' + money(total, d.budget.currency) : '待整理' },
     (pending.length || hasL3) && { key: 'todo', icon: 'check', label: '旅行待辦', sum: pending.length ? pending.length + '項待完成' : '資料與來源' },
@@ -424,14 +425,18 @@ function Toolkit({ d, slug, restaurants, plans, pending, hasL3, credits, total, 
       </a>
       {open && (
         <div className="tp2-panel" ref={ref}>
-          {open === 'hotel' && d.hotel && (
+          {open === 'hotel' && hotels.length > 0 && (
             <div className="tp2-block">
-              {(() => { const m = d.hotel.name.match(/^(.*?)\s+([A-Za-z].*)$/); return <h3 className="tp2-bh">{m ? m[1] : d.hotel.name}<Status it={d.hotel} />{m && <small className="tp-en">{m[2]}</small>}</h3> })()}
-              {d.hotel.text && <p className="tp2-bp">{d.hotel.text}</p>}
-              {(d.hotel.highlights || []).length > 0 && <ul className="tp-bul">{d.hotel.highlights.map((h, i) => <li key={i}>{h}</li>)}</ul>}
-              {osmEmbed(d.hotel.map) && <iframe className="tp-map" title="酒店位置" loading="lazy" src={osmEmbed(d.hotel.map)} />}
-              <Links item={{ map: d.hotel.map, links: d.hotel.links }} />
-              {osmEmbed(d.hotel.map) && <p className="tp-cap">地圖 © OpenStreetMap</p>}
+              {hotels.map((h, hi) => (
+                <div key={hi} className={hi > 0 ? 'tp2-hotel-more' : undefined}>
+                  {(() => { const m = (h.name || '').match(/^(.*?)\s+([A-Za-z].*)$/); return <h3 className="tp2-bh">{m ? m[1] : h.name}<Status it={h} />{m && <small className="tp-en">{m[2]}</small>}</h3> })()}
+                  {h.text && <p className="tp2-bp">{h.text}</p>}
+                  {(h.highlights || []).length > 0 && <ul className="tp-bul">{h.highlights.map((x, i) => <li key={i}>{x}</li>)}</ul>}
+                  {osmEmbed(h.map) && <iframe className="tp-map" title="酒店位置" loading="lazy" src={osmEmbed(h.map)} />}
+                  <Links item={{ map: h.map, links: h.links }} />
+                  {osmEmbed(h.map) && <p className="tp-cap">地圖 © OpenStreetMap</p>}
+                </div>
+              ))}
             </div>
           )}
           {open === 'transport' && (
@@ -550,7 +555,8 @@ export default function TripPage({ slug }) {
   const addCr = (where, o) => { if (o && o.image && o.credit) credits.push({ where, credit: o.credit }) }
   addCr('封面', cov)
   days.forEach((day, i) => { addCr(day.label || `Day ${i + 1}`, day); (day.items || []).forEach((it) => addCr(`${day.label || 'Day ' + (i + 1)}・${it.title}`, it)) })
-  addCr('酒店', d.hotel)
+  const hotels = d.hotels || (d.hotel ? [d.hotel] : [])
+  hotels.forEach((h, i) => addCr(hotels.length > 1 ? `酒店${i + 1}` : '酒店', h))
   ;(d.transport || []).forEach((t) => addCr(`交通・${t.title}`, t))
   const hasL3 = (d.tips || []).length > 0 || (d.links || []).length > 0 || (d.sources || []).length > 0 || credits.length > 0
 
@@ -566,9 +572,11 @@ export default function TripPage({ slug }) {
   const restaurants = []
   realDays.forEach((day) => (day.items || []).forEach((it) => { if (isRestaurant(it)) restaurants.push({ it, day }) }))
   // 工具箱摘要
-  const booked = (d.hotel?.highlights || []).some((h) => /預訂|已訂|訂金|已付|入住/.test(h))
-  const hotelShort = d.hotel ? (d.hotel.name || '').replace(/\s+[A-Za-z].*$/, '').trim() : ''
-  const hotelSum = d.hotel ? (d.hotel.sum || (booked ? '已預訂' : (hotelShort.length > 10 ? hotelShort.slice(0, 10) : hotelShort) || '住宿資料')) : ''
+  const hotelSum = hotels.length === 0 ? '' : hotels.length > 1 ? `${hotels.length} 間住宿` : ((h) => {
+    const booked = (h.highlights || []).some((x) => /預訂|已訂|訂金|已付|入住/.test(x))
+    const short = (h.name || '').replace(/\s+[A-Za-z].*$/, '').trim()
+    return h.sum || (booked ? '已預訂' : (short.length > 10 ? short.slice(0, 10) : short) || '住宿資料')
+  })(hotels[0])
   const transSum = (d.transport || [])[0]?.title || '已安排'
 
   // Hero 文字:只顯示名稱、日期、天數、人數、交通(cover 可自訂,否則由標題/摘要推算)
