@@ -481,7 +481,8 @@ function ItemRow({ it, days, groupBy, location, onStatus, onQty, onPacking, onDe
   // 衣物／藥物及護理／飲食 呢啲「物資」類,數量成日要調整(衫褲襪、尿片、濕巾、奶等),一律可改;
   // 其餘(證件/財務/家居檢查/其他等)維持淨係 qty>1、有數量規則或本次專用項目先顯示。
   const qtyCat = it.category === '衣物' || it.category === '藥物及護理' || it.category === '飲食'
-  const showQty = allocation.eligible || qtyCat || Number(it.qty) > 1 || !!it.qtyRule || isExtra
+  // noQty:提早要做嘅事項(例如「衣服提早洗好」)只係勾選做咗未,冇帶幾多之分,唔顯示數量。
+  const showQty = !it.noQty && (allocation.eligible || qtyCat || Number(it.qty) > 1 || !!it.qtyRule || isExtra)
 
   // meta:移除同當前分組標題重複嘅文字
   const meta = []
