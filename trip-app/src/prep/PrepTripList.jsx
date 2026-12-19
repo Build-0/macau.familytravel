@@ -182,10 +182,15 @@ export default function PrepTripList({ slug }) {
 
   return (
     <div className="pp-wrap">
-      <header ref={topRef} className="pp-top">
+      <header ref={topRef} className="pp-top pp-trip-top">
         <button type="button" className="pp-back" onClick={back}>‹ 出遊準備</button>
         <b className="pp-top-t">物資準備</b>
-        <span className="pp-back" aria-hidden="true" style={{ visibility: 'hidden' }}>‹ 出遊準備</span>
+        {list !== null ? (
+          <button type="button" className="pp-top-print" aria-label="列印 / 匯出 PDF"
+            title="列印 / 匯出 PDF（按目前篩選）" onClick={printList}>
+            <FilterGlyph name="print" />
+          </button>
+        ) : <span aria-hidden="true" />}
       </header>
 
       {list === null ? (
@@ -229,10 +234,6 @@ export default function PrepTripList({ slug }) {
                 aria-label={searchOpen ? '關閉並清除搜尋' : '搜尋物資'} aria-expanded={searchOpen}
                 onClick={() => { if (searchOpen) setQ(''); setSearchOpen(!searchOpen) }}>
                 <FilterGlyph name={searchOpen ? 'close' : 'search'} />
-              </button>
-              <button type="button" className="pp-search-toggle" aria-label="列印 / 匯出 PDF"
-                title="列印 / 匯出 PDF（按目前篩選）" onClick={printList}>
-                <FilterGlyph name="print" />
               </button>
             </div>
             {searchOpen && <div className="pp-search-wrap">

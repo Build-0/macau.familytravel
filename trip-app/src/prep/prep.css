@@ -283,3 +283,12 @@
   .pp-print-tripnote b{display:block;margin-bottom:3px}
   @page{margin:14mm}
 }
+
+/* 行程清單：列印屬頁面操作，放在固定頂欄右側；篩選維持單行。 */
+.pp-trip-top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding-block:7px;padding-top:calc(7px + env(safe-area-inset-top))}
+.pp-trip-top .pp-back{justify-self:start}
+.pp-trip-top .pp-top-t{justify-self:center}
+.pp-top-print{justify-self:end;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:12px;color:#fff;background:rgba(255,255,255,.16);padding:0;cursor:pointer}
+.pp-top-print svg{width:22px;height:22px}
+.pp-top-print:active{background:rgba(255,255,255,.28)}
+.pp-trip-top .pp-top-print:focus-visible{outline:2px solid #fff;outline-offset:2px}
