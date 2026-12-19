@@ -134,22 +134,16 @@ footer{margin-top:50px;font-size:13px;color:var(--mute);text-align:center;border
 </main>
 <script>
 // 「精選行程」入口直接連去行程一覽(#/trips);加／發布行程自動多卡,呢度唔使改。
-// 預取 trip SPA 嘅 JS/CSS(背景載定,撳 04 卡入 trip 就唔使等 bundle download,減少成版 reload 嘅窒)
+// 輕量暖身:只預取行程頁細小 HTML(~3.5KB)+ 預連 Supabase/字體(0 byte),
+// 唔再背景下載成個 bundle(~130KB),慳手機數據。撳入行程時 bundle 先至落。
 (function(){
   function warm(){
-    fetch('trip/index.html',{cache:'force-cache'})
-     .then(function(r){return r.ok?r.text():Promise.reject()})
-     .then(function(html){
-       var urls=[], m, re=/(?:src|href)="([^"]+\.(?:js|css))"/g;
-       while((m=re.exec(html))){ urls.push(m[1]); }
-       urls.slice(0,12).forEach(function(u){
-         var abs = u.charAt(0)==='/' ? u : 'trip/'+u.replace(/^\.?\//,'');
-         var l=document.createElement('link');
-         l.rel = /\.css$/.test(u) ? 'prefetch' : 'modulepreload';
-         l.href = abs; if(l.rel==='prefetch') l.as='style';
-         document.head.appendChild(l);
-       });
-     }).catch(function(){});
+    var add = function(rel, href, co){
+      var l=document.createElement('link'); l.rel=rel; l.href=href;
+      if(co){ l.crossOrigin='anonymous'; } document.head.appendChild(l);
+    };
+    add('prefetch','trip/index.html');
+    add('preconnect','https://nikijysochwdfcqscgby.supabase.co', true);
   }
   if('requestIdleCallback' in window) requestIdleCallback(warm,{timeout:2500}); else setTimeout(warm,1200);
 })();
