@@ -21,6 +21,8 @@ export function suggestedBackpackLimit(item) {
   const name = String(item.name || '')
   const members = Array.isArray(item.members) ? item.members : []
   if (item.category === '證件及票券' || /護照|身份證|身分證|回鄉證|回乡证|入台證|駕駛證|入場券|車票|船票|機票/.test(name)) return Infinity
+  // 飲食類嘅零食／麵包／飲品:途中肚餓止渴要隨手攞,預設全放背囊(奶粉/配方奶/母乳/奶瓶等唔計)
+  if (item.category === '飲食' && /麵包|面包|餅乾|餅|零食|小食|威化|薯片|米餅|糖果|軟糖|果乾|提子乾|果汁|飲品|汽水|電解質|運動飲|樽裝水|瓶裝水|礦泉水|椰子水|益力多|養樂多|乳酸/.test(name)) return Infinity
   if (/水奶|即飲.*奶|奶.*即飲/.test(name)) return 2
   if (/尿片|紙尿褲|片片/.test(name) && (members.includes('德德') || /德德|嬰兒|BB/.test(name))) return 4
   if (/濕巾|濕紙巾|濕紙|紙巾|水壺|飲水杯|水杯|小玩具|玩具|隔尿墊|口水巾|保溫飲水杯/.test(name)) return 1
