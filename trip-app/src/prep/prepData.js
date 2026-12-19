@@ -52,23 +52,65 @@ const snapshot = (t, days) => ({
   sort: t.sort ?? 0,
 })
 
+// ── 合併式儲存 + 即時同步 ──
+// 每次儲存前先讀 DB 最新,以 item id 合併:保留「別部機新增、而本地基準未見過」嘅 item,
+// 同時尊重本地刪除(本地基準見過、而本地已移除嘅,唔會加返)。咁就唔會整份覆蓋、互相蓋走。
+// baseIds = 本地今次編輯前,由 DB 載入(或上次成功儲存)嗰刻嘅 item id 集合。
+// 回傳合併後資料 + server updated_at(_updatedAt),供呼叫方更新基準同 realtime echo 判斷。
+async function mergeUpsert(table, keyCol, keyVal, cleanData, baseIds) {
+  const { data: row } = await supabase.from(table).select('data').eq(keyCol, keyVal).maybeSingle()
+  const remoteItems = Array.isArray(row?.data?.items) ? row.data.items : []
+  const localItems = Array.isArray(cleanData.items) ? cleanData.items : []
+  const localIds = new Set(localItems.map((i) => i.id))
+  const base = baseIds instanceof Set ? baseIds : new Set(baseIds || [])
+  const remoteNew = remoteItems.filter((r) => r && r.id && !base.has(r.id) && !localIds.has(r.id))
+  const finalData = { ...cleanData, items: [...localItems, ...remoteNew] }
+  const { data: up, error } = await supabase.from(table)
+    .upsert({ [keyCol]: keyVal, data: finalData }, { onConflict: keyCol })
+    .select('updated_at').single()
+  if (error) throw error
+  return { ...finalData, _updatedAt: up?.updated_at || null }
+}
+
+export const idSet = (items) => new Set((items || []).map((i) => i.id))
+
+// 訂閱某一行嘅即時變更;onRow 收到 {data, updatedAt}。回傳取消訂閱函數。
+export function subscribeRow(table, keyCol, keyVal, onRow) {
+  const ch = supabase
+    .channel('pp_' + table + '_' + keyVal)
+    .on('postgres_changes',
+      { event: '*', schema: 'public', table, filter: keyCol + '=eq.' + keyVal },
+      (payload) => { const n = payload.new; if (n && n.data) onRow({ data: n.data, updatedAt: n.updated_at }) })
+    .subscribe()
+  return () => { try { supabase.removeChannel(ch) } catch { /* 略 */ } }
+}
+
+// 訂閱整張表(唔分行);onRow 收到完整新 row。回傳取消訂閱函數。
+export function subscribeTable(table, onRow) {
+  const ch = supabase
+    .channel('pp_' + table + '_all')
+    .on('postgres_changes', { event: '*', schema: 'public', table },
+      (payload) => { const n = payload.new; if (n) onRow(n) })
+    .subscribe()
+  return () => { try { supabase.removeChannel(ch) } catch { /* 略 */ } }
+}
+
 // ── 範本 ──
 export async function loadTemplate() {
-  const { data, error } = await supabase.from('prep_templates').select('data').eq('id', TPL_ID).maybeSingle()
+  const { data, error } = await supabase.from('prep_templates').select('data,updated_at').eq('id', TPL_ID).maybeSingle()
   if (error) throw error
-  if (!data) return { ...EMPTY_TEMPLATE }
+  if (!data) return { ...EMPTY_TEMPLATE, _updatedAt: null }
   const d = data.data || {}
   return {
     config: { ...DEFAULT_CONFIG, ...(d.config || {}) },
     items: Array.isArray(d.items) ? d.items : [],
+    _updatedAt: data.updated_at || null,
   }
 }
 
-export async function saveTemplate(tpl) {
-  const { error } = await supabase
-    .from('prep_templates')
-    .upsert({ id: TPL_ID, data: tpl, updated_at: new Date().toISOString() }, { onConflict: 'id' })
-  if (error) throw error
+// 合併式儲存;回傳 {config, items, _updatedAt}
+export async function saveTemplate(tpl, baseIds) {
+  return mergeUpsert('prep_templates', 'id', TPL_ID, { config: tpl.config, items: tpl.items }, baseIds)
 }
 
 export const makeItem = (over = {}) => ({
@@ -78,18 +120,16 @@ export const makeItem = (over = {}) => ({
 
 // ── 每次旅行清單 ──
 export async function loadTripList(slug) {
-  const { data, error } = await supabase.from('prep_trip_lists').select('data').eq('trip_slug', slug).maybeSingle()
+  const { data, error } = await supabase.from('prep_trip_lists').select('data,updated_at').eq('trip_slug', slug).maybeSingle()
   if (error) throw error
   if (!data) return null
   const d = data.data || {}
-  return { note: d.note || '', items: Array.isArray(d.items) ? d.items : [] }
+  return { note: d.note || '', items: Array.isArray(d.items) ? d.items : [], _updatedAt: data.updated_at || null }
 }
 
-export async function saveTripList(slug, data) {
-  const { error } = await supabase
-    .from('prep_trip_lists')
-    .upsert({ trip_slug: slug, data, updated_at: new Date().toISOString() }, { onConflict: 'trip_slug' })
-  if (error) throw error
+// 合併式儲存;回傳 {note, items, _updatedAt}
+export async function saveTripList(slug, data, baseIds) {
+  return mergeUpsert('prep_trip_lists', 'trip_slug', slug, { note: data.note || '', items: data.items || [] }, baseIds)
 }
 
 // 由最新範本建立一份新清單(快照,獨立保存)

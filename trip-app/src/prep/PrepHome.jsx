@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../supabase.js'
 import { SITE_BASE } from '../site.js'
-import { loadTemplate, saveTemplate, makeItem, loadTripList, progress, tripDays, cacheGet, cacheSet } from './prepData.js'
+import { loadTemplate, saveTemplate, makeItem, loadTripList, progress, tripDays, cacheGet, cacheSet, subscribeRow, subscribeTable, idSet } from './prepData.js'
+import { DEFAULT_CONFIG } from './seed.js'
 import { FilterGlyph, MemberFilter } from './PrepFilters.jsx'
 import { isPackable, suggestedBackpackLimit } from './packing.js'
 import './prep.css'
@@ -21,6 +22,8 @@ export default function PrepHome() {
   const lastNext = useRef(null)
   const topRef = useRef(null)
   const [topH, setTopH] = useState(0)
+  const baseIds = useRef(new Set())   // 範本基準 item id 集合(合併儲存用)
+  const lastWrittenMs = useRef(0)     // 上次本地寫入範本嘅 server updated_at(ms)
 
   useEffect(() => {
     // 旅行清單 tab 只需要 trips(日數) + 各清單進度 —— 先載呢兩樣,盡快顯示。
@@ -40,8 +43,28 @@ export default function PrepHome() {
       } catch (e) { setErr(e.message || String(e)) }
     })()
     // 永久範本獨立載入(只喺「永久範本」tab / 建立清單時先用到),唔好阻住旅行清單顯示。
-    loadTemplate().then((t) => { setTpl(t); cacheSet('tpl', t) }).catch((e) => setErr(e.message || String(e)))
+    loadTemplate().then((t) => {
+      setTpl(t); cacheSet('tpl', t)
+      baseIds.current = idSet(t.items)
+      lastWrittenMs.current = t._updatedAt ? new Date(t._updatedAt).getTime() : 0
+    }).catch((e) => setErr(e.message || String(e)))
   }, [])
+
+  // 即時同步:各行程清單進度(別部機勾選)即時反映喺首頁。
+  useEffect(() => subscribeTable('prep_trip_lists', (row) => {
+    if (!row.trip_slug) return
+    setLists((m) => { const n = { ...m, [row.trip_slug]: progress(row.data?.items || []) }; cacheSet('lists', n); return n })
+  }), [])
+
+  // 即時同步:永久範本(別部機編輯)自動更新;忽略自己回音同更舊事件。
+  useEffect(() => subscribeRow('prep_templates', 'id', 'family', ({ data, updatedAt }) => {
+    const ms = updatedAt ? new Date(updatedAt).getTime() : 0
+    if (ms && ms <= lastWrittenMs.current) return
+    lastWrittenMs.current = ms
+    const t = { config: { ...DEFAULT_CONFIG, ...(data.config || {}) }, items: Array.isArray(data.items) ? data.items : [] }
+    baseIds.current = idSet(t.items)
+    setTpl(t); cacheSet('tpl', t)
+  }), [])
 
   useEffect(() => {
     const el = topRef.current
@@ -59,7 +82,17 @@ export default function PrepHome() {
   // 改範本:即時更新本地 + 存 Supabase
   const persist = async (next) => {
     setTpl(next); cacheSet('tpl', next); lastNext.current = next; setSaveState('saving'); clearTimeout(idleT.current)
-    try { await saveTemplate(next); setSaveState('saved'); toIdle() }
+    try {
+      const merged = await saveTemplate(next, baseIds.current)
+      baseIds.current = idSet(merged.items)
+      if (merged._updatedAt) lastWrittenMs.current = new Date(merged._updatedAt).getTime()
+      // 若 DB 有別部機新增嘅項目,合併後會多過本地 → 採用合併版本
+      if ((merged.items || []).length !== (next.items || []).length) {
+        const m = { config: merged.config, items: merged.items }
+        setTpl(m); cacheSet('tpl', m); lastNext.current = m
+      }
+      setSaveState('saved'); toIdle()
+    }
     catch (e) { setSaveState('error') }
   }
   const retry = () => { if (lastNext.current) persist(lastNext.current) }
