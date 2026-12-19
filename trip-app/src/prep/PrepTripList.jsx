@@ -24,8 +24,9 @@ export default function PrepTripList({ slug }) {
   const [msg, setMsg] = useState('')
   const [groupBy, setGroupBy] = useState('prepTime') // 預設按準備時間
   const [member, setMember] = useState('')
-  const [statusFilter, setStatusFilter] = useState('all') // all | todo | na
+  const [statusFilter, setStatusFilter] = useState('all') // all | todo | done | na
   const [q, setQ] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const idleT = useRef(0)
   const msgT = useRef(0)
@@ -140,30 +141,53 @@ export default function PrepTripList({ slug }) {
           </div>
 
           <div className="pp-controls" style={{ top: topH }}>
-            <div className="pp-search-wrap">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M21 21l-3.8-3.8" /></svg>
-              <input className="pp-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜尋物資…" />
+            <div className="pp-member-icons" role="group" aria-label="成員篩選">
+              <button type="button" className={'pp-member-icon' + (member === '' ? ' on' : '')}
+                aria-pressed={member === ''} aria-label="全部成員" onClick={() => setMember('')}>
+                <span className="pp-member-tile"><FilterGlyph name="users" /></span>
+                <span className="pp-member-label">全部</span>
+              </button>
+              {(tpl?.config?.members || []).map((m) => {
+                const appearance = memberAppearance(m)
+                return (
+                  <button type="button" key={m} className={'pp-member-icon' + (member === m ? ' on' : '')}
+                    aria-pressed={member === m} aria-label={m} onClick={() => setMember(m)}>
+                    <span className="pp-member-tile"><FilterGlyph name={appearance.icon} /></span>
+                    <span className="pp-member-label">{appearance.label}</span>
+                  </button>
+                )
+              })}
             </div>
-            {/* 成員:文字分頁 + 底線,可左右滑 */}
-            <div className="pp-mtabs">
-              <button type="button" className={'pp-mtab' + (member === '' ? ' on' : '')} onClick={() => setMember('')}>全部</button>
-              {(tpl.config.members || []).map((m) => (
-                <button type="button" key={m} className={'pp-mtab' + (member === m ? ' on' : '')} onClick={() => setMember(m)}>{m}</button>
-              ))}
-            </div>
-            {/* 底行:左=分組方式,右=狀態篩選(一次過涵蓋 未準備 / 不適用) */}
-            <div className="pp-ctl-row">
-              <div className="pp-seg g">
-                {[['prepTime', '時間'], ['category', '類別']].map(([k, l]) => (
-                  <button key={k} type="button" className={groupBy === k ? 'on' : ''} onClick={() => setGroupBy(k)}>{l}</button>
-                ))}
+            <div className="pp-filter-toolbar">
+              <div className="pp-filter-select">
+                <FilterGlyph name={groupBy === 'category' ? 'grid' : 'calendar'} className="pp-select-leading" />
+                <select aria-label="分組方式" value={groupBy} onChange={(e) => setGroupBy(e.target.value)}>
+                  <option value="prepTime">按時間分組</option>
+                  <option value="category">按類別分組</option>
+                </select>
+                <FilterGlyph name="chevron" className="pp-select-chevron" />
               </div>
-              <div className="pp-seg s">
-                {[['all', '全部'], ['todo', '未準備'], ['na', '不適用']].map(([k, l]) => (
-                  <button key={k} type="button" className={statusFilter === k ? 'on' : ''} onClick={() => setStatusFilter(k)}>{l}</button>
-                ))}
+              <div className={'pp-filter-select' + (statusFilter !== 'all' ? ' active' : '')}>
+                <FilterGlyph name="filter" className="pp-select-leading" />
+                <select aria-label="準備狀態" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                  <option value="all">所有狀態</option>
+                  <option value="todo">未準備</option>
+                  <option value="done">已準備</option>
+                  <option value="na">不適用</option>
+                </select>
+                <FilterGlyph name="chevron" className="pp-select-chevron" />
               </div>
+              <button type="button" className={'pp-search-toggle' + (searchOpen ? ' on' : '')}
+                aria-label={searchOpen ? '關閉並清除搜尋' : '搜尋物資'} aria-expanded={searchOpen}
+                onClick={() => { if (searchOpen) setQ(''); setSearchOpen(!searchOpen) }}>
+                <FilterGlyph name={searchOpen ? 'close' : 'search'} />
+              </button>
             </div>
+            {searchOpen && <div className="pp-search-wrap">
+              <FilterGlyph name="search" />
+              <input className="pp-search" value={q} autoFocus aria-label="搜尋物資名稱或備註"
+                onChange={(e) => setQ(e.target.value)} placeholder="搜尋物資…" />
+            </div>}
           </div>
 
           {msg && <div className="pp-inline-msg">{msg}</div>}
@@ -200,6 +224,36 @@ export default function PrepTripList({ slug }) {
       )}
     </div>
   )
+}
+
+function memberAppearance(member) {
+  switch (member) {
+    case '全家共用': return { label: '共用', icon: 'luggage' }
+    case '大人': return { label: member, icon: 'adult' }
+    case '仁仁': return { label: member, icon: 'child' }
+    case '德德': return { label: member, icon: 'baby' }
+    case '仁德共用': return { label: '兄弟', icon: 'siblings' }
+    default: return { label: member, icon: 'adult' }
+  }
+}
+
+function FilterGlyph({ name, className = '' }) {
+  const paths = {
+    users: <><circle cx="9" cy="7" r="3" /><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4.5a3 3 0 0 1 0 5.9M17 13a5 5 0 0 1 4 5v2" /></>,
+    luggage: <><rect x="5" y="7" width="14" height="14" rx="2" /><path d="M9 7V4h6v3M9 10v7M15 10v7" /></>,
+    adult: <><circle cx="12" cy="7" r="4" /><path d="M4 21v-2a8 8 0 0 1 16 0v2" /></>,
+    child: <><circle cx="12" cy="12" r="9" /><path d="M8 10h.01M16 10h.01M8.5 14a4 4 0 0 0 7 0" /></>,
+    baby: <><path d="M12 3a9 9 0 1 0 9 9A9 9 0 0 0 12 3c-2 0-3 3-1 4 1 .5 2 0 2-1" /><path d="M8 11h.01M16 11h.01M9 15c1.5 2 4.5 2 6 0" /></>,
+    siblings: <><circle cx="7" cy="8" r="3" /><circle cx="17" cy="8" r="3" /><path d="M2 20v-2a5 5 0 0 1 10 0v2M12 20v-2a5 5 0 0 1 10 0v2" /></>,
+    calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18M8 14h2m4 0h2m-8 3h2" /></>,
+    grid: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></>,
+    filter: <><path d="M4 6h16M7 12h10M10 18h4" /></>,
+    chevron: <path d="m6 9 6 6 6-6" />,
+    search: <><circle cx="11" cy="11" r="7" /><path d="m16 16 5 5" /></>,
+    close: <path d="m6 6 12 12M18 6 6 18" />,
+  }
+  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>
 }
 
 function SaveBadge({ state, onRetry }) {

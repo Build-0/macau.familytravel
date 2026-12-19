@@ -201,3 +201,32 @@
   .pp-tabs button{font-size:13px}
   .pp-head-title{font-size:16px}
 }
+
+/* B 方案：優先顯示成員圖標，分組與狀態下拉，搜尋按需展開 */
+.pp-controls{gap:9px;padding:10px 14px 11px}
+.pp-member-icons{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:1px 0}
+.pp-member-icons::-webkit-scrollbar{display:none}
+.pp-member-icon{flex:1 0 50px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0 0 2px;border:0;background:none;color:var(--pp-soft);cursor:pointer}
+.pp-member-tile{width:44px;height:44px;display:grid;place-items:center;background:#fff;border:1px solid var(--pp-line);border-radius:12px;color:#52786a;transition:background .15s,color .15s}
+.pp-member-tile svg{width:24px;height:24px}
+.pp-member-label{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:650;line-height:1.4}
+.pp-member-icon.on .pp-member-tile{background:var(--pp-green);border-color:var(--pp-green);color:#fff}
+.pp-member-icon.on .pp-member-label{color:var(--pp-green-d);font-weight:800}
+.pp-filter-toolbar{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 44px;gap:7px;align-items:center}
+.pp-filter-select{min-width:0;position:relative;color:var(--pp-green-d)}
+.pp-filter-select select{appearance:none;-webkit-appearance:none;display:block;min-width:0;width:100%;height:44px;border:1px solid var(--pp-line);border-radius:11px;background:#fff;color:var(--pp-ink);padding:0 23px 0 32px;font-size:13px;font-weight:700;cursor:pointer}
+.pp-filter-select.active select{border-color:#b7d6c8;background:var(--pp-tint)}
+.pp-filter-select svg{position:absolute;top:50%;transform:translateY(-50%);pointer-events:none}
+.pp-select-leading{left:10px;width:16px;height:16px}
+.pp-select-chevron{right:8px;width:13px;height:13px;color:var(--pp-soft)}
+.pp-search-toggle{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--pp-line);border-radius:11px;background:#fff;color:#52786a;padding:0;cursor:pointer}
+.pp-search-toggle svg{width:22px;height:22px}
+.pp-search-toggle.on{background:var(--pp-green);border-color:var(--pp-green);color:#fff}
+.pp-controls .pp-member-icon:focus-visible,.pp-controls select:focus-visible,.pp-search-toggle:focus-visible,.pp-search:focus-visible{outline:2px solid var(--pp-green);outline-offset:2px}
+.pp-controls .pp-search{font-size:16px;min-height:44px}
+@media(max-width:360px){
+  .pp-filter-toolbar{gap:5px}
+  .pp-filter-select select{font-size:12px;padding-left:27px;padding-right:19px}
+  .pp-select-leading{left:7px;width:15px;height:15px}
+  .pp-select-chevron{right:5px}
+}
