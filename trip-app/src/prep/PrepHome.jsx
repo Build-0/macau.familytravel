@@ -21,21 +21,23 @@ export default function PrepHome() {
   const [topH, setTopH] = useState(0)
 
   useEffect(() => {
+    // 旅行清單 tab 只需要 trips(日數) + 各清單進度 —— 先載呢兩樣,盡快顯示。
+    // trips 只攞 days 陣列(算日數用),唔好攞成份行程 data(住宿/交通/預算等),慳 payload。
     (async () => {
       try {
-        const [{ data: tr, error: te }, listRows, t] = await Promise.all([
-          supabase.from('trips').select('slug,title,data').order('updated_at', { ascending: false }),
+        const [{ data: tr, error: te }, listRows] = await Promise.all([
+          supabase.from('trips').select('slug,title,days:data->days').order('updated_at', { ascending: false }),
           supabase.from('prep_trip_lists').select('trip_slug,data'),
-          loadTemplate(),
         ])
         if (te) throw te
-        setTrips(tr || [])
+        setTrips((tr || []).map((r) => ({ slug: r.slug, title: r.title, data: { days: r.days } })))
         const m = {}
         ;(listRows.data || []).forEach((r) => { m[r.trip_slug] = progress(r.data?.items || []) })
         setLists(m)
-        setTpl(t)
       } catch (e) { setErr(e.message || String(e)) }
     })()
+    // 永久範本獨立載入(只喺「永久範本」tab / 建立清單時先用到),唔好阻住旅行清單顯示。
+    loadTemplate().then(setTpl).catch((e) => setErr(e.message || String(e)))
   }, [])
 
   useEffect(() => {

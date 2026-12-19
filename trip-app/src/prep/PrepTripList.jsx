@@ -36,15 +36,18 @@ export default function PrepTripList({ slug }) {
   const [topH, setTopH] = useState(0) // 綠色頂欄高度 → 篩選列 sticky 貼喺其下
 
   useEffect(() => {
+    // trip 只攞 days(含每日日期做日期範圍),唔攞成份行程 data(住宿/交通/預算等),慳 payload。
+    // 範本留喺一齊載:items 分組要用範本 config 排序,否則會先出空白再彈 items。
     (async () => {
       try {
         const [{ data: tr, error: te }, t, l] = await Promise.all([
-          supabase.from('trips').select('slug,title,data').eq('slug', slug).maybeSingle(),
+          supabase.from('trips').select('slug,title,days:data->days').eq('slug', slug).maybeSingle(),
           loadTemplate(),
           loadTripList(slug),
         ])
         if (te) throw te
-        setTrip(tr); setTpl(t); setList(l)
+        setTrip(tr ? { slug: tr.slug, title: tr.title, data: { days: tr.days } } : null)
+        setTpl(t); setList(l)
       } catch (e) { setErr(e.message || String(e)) }
     })()
   }, [slug])
