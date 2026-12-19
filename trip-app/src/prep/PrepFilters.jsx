@@ -12,6 +12,7 @@ function memberAppearance(member) {
 export function FilterGlyph({ name, className = '' }) {
   const paths = {
     users: <><circle cx="9" cy="7" r="3" /><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4.5a3 3 0 0 1 0 5.9M17 13a5 5 0 0 1 4 5v2" /></>,
+    backpack: <><rect x="5" y="6" width="14" height="15" rx="3" /><path d="M9 6V4a3 3 0 0 1 6 0v2M5 11H3v7h2m14-7h2v7h-2M8 13h8v5H8z" /></>,
     luggage: <><rect x="5" y="7" width="14" height="14" rx="2" /><path d="M9 7V4h6v3M9 10v7M15 10v7" /></>,
     adult: <><circle cx="12" cy="7" r="4" /><path d="M4 21v-2a8 8 0 0 1 16 0v2" /></>,
     child: <><circle cx="12" cy="12" r="9" /><path d="M8 10h.01M16 10h.01M8.5 14a4 4 0 0 0 7 0" /></>,

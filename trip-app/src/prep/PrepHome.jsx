@@ -3,6 +3,7 @@ import { supabase } from '../supabase.js'
 import { SITE_BASE } from '../site.js'
 import { loadTemplate, saveTemplate, makeItem, loadTripList, progress, tripDays, cacheGet, cacheSet } from './prepData.js'
 import { FilterGlyph, MemberFilter } from './PrepFilters.jsx'
+import { isPackable, suggestedBackpackLimit } from './packing.js'
 import './prep.css'
 
 const go = (hash) => { window.location.hash = hash }
@@ -247,7 +248,9 @@ function TemplateEditor({ tpl, persist, topH }) {
 }
 
 function ItemRow({ it, config, open, onOpen, onUpd, onDel, onUp, onDown }) {
-  const tags = [...(it.members || []), it.prepTime, it.condition].filter(Boolean)
+  const suggested = suggestedBackpackLimit(it)
+  const bagDefault = it.backpackDefault == null ? suggested : Number(it.backpackDefault)
+  const tags = [...(it.members || []), it.prepTime, it.condition, isPackable(it) && bagDefault > 0 ? ('背囊預設 ' + (bagDefault === Infinity ? '全部' : bagDefault)) : ''].filter(Boolean)
   return (
     <div className={'pp-item' + (open ? ' open' : '')}>
       <button type="button" className="pp-item-head" onClick={onOpen}>
@@ -281,6 +284,11 @@ function ItemRow({ it, config, open, onOpen, onUpd, onDel, onUp, onDown }) {
           </fieldset>
           <label>預設數量<input type="number" min="0" value={it.defaultQty ?? ''} onChange={(e) => onUpd({ defaultQty: e.target.value === '' ? null : Number(e.target.value) })} /></label>
           <QtyRuleEditor rule={it.qtyRule} onChange={(r) => onUpd({ qtyRule: r })} />
+          {isPackable(it) && <label>背囊預設數量
+            <input type="number" min="0" step="1" value={it.backpackDefault ?? ''} placeholder={'自動：' + (suggested === Infinity ? '全部' : suggested)}
+              onChange={(e) => onUpd({ backpackDefault: e.target.value === '' ? null : Math.max(0, Number(e.target.value) || 0) })} />
+            <small className="pp-muted">留空用輕量建議；0 = 全部放行李箱。每次旅行可獨立調整，不影響舊行程。</small>
+          </label>}
           <label>適用條件<input value={it.condition} onChange={(e) => onUpd({ condition: e.target.value })} placeholder="例如:按需 / 夏天 / 野外" /></label>
           <label>備註<input value={it.note} onChange={(e) => onUpd({ note: e.target.value })} placeholder="備註" /></label>
           <div className="pp-item-actions">

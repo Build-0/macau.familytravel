@@ -292,3 +292,34 @@
 .pp-top-print svg{width:22px;height:22px}
 .pp-top-print:active{background:rgba(255,255,255,.28)}
 .pp-trip-top .pp-top-print:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* 存放位置：兩種實際位置，同原有 B 方案篩選並用。 */
+.pp-packing-filter{padding-top:8px;border-top:1px solid var(--pp-line)}
+.pp-packing-filter-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;font-size:12px;color:var(--pp-soft)}
+.pp-packing-filter-head b{color:var(--pp-green-d)}
+.pp-packing-locations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pp-packing-location{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;height:44px;padding:0 4px;border:1px solid var(--pp-line);background:#fff;color:var(--pp-green-d);border-radius:10px;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
+.pp-packing-location svg{width:17px;height:17px;flex:none}
+.pp-packing-location small{font-size:11px;opacity:.85}
+.pp-packing-location.on{background:var(--pp-green);color:white;border-color:var(--pp-green)}
+.pp-packing-row{flex-wrap:wrap}
+.pp-packing-tags{align-self:flex-start;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:2px 0;border:0;background:transparent;text-align:left;cursor:pointer;min-height:27px}
+.pp-packing-tag{display:inline-flex;align-items:center;gap:3px;background:var(--pp-tint2);color:var(--pp-soft);padding:3px 6px;border-radius:5px;font-size:11.5px;font-weight:650;white-space:nowrap}
+.pp-packing-tag.bag{background:var(--pp-tint);color:var(--pp-green-d)}
+.pp-packing-tag svg,.pp-packing-fields svg{width:14px;height:14px;flex:none}
+.pp-packing-row .pp-qty-chip{min-height:38px}
+.pp-packing-editor{flex:0 0 100%;min-width:0;padding:12px 10px 11px;background:var(--pp-tint);border-top:1px solid var(--pp-line);border-radius:0 0 9px 9px}
+.pp-packing-editor-title{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:10px;color:var(--pp-green-d);font-size:14px}
+.pp-packing-editor-title span{font-size:11px;color:var(--pp-soft)}
+.pp-packing-total,.pp-packing-fields label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;color:var(--pp-green-d)}
+.pp-packing-total>div{display:flex;gap:6px;align-items:center}
+.pp-packing-total input,.pp-packing-fields input{width:100%;min-width:0;height:44px;border:1px solid #b7d6c8;border-radius:9px;background:#fff;color:var(--pp-ink);font-size:16px;font-weight:700;text-align:center}
+.pp-packing-total .pp-btn{flex:none;min-height:44px}
+.pp-packing-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:9px}
+.pp-packing-fields label>span{display:flex;align-items:center;gap:4px}
+.pp-packing-editor-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pp-packing-editor-foot small{color:var(--pp-soft);font-size:11px}
+.pp-packing-editor-foot>div{display:flex;gap:5px;margin-left:auto}
+.pp-packing-editor-foot .pp-btn{min-height:44px;padding:7px 11px}
+.pp-packing-location:focus-visible,.pp-packing-tags:focus-visible{outline:2px solid var(--pp-green);outline-offset:2px}
+@media(max-width:360px){.pp-packing-location{font-size:12px;gap:4px}.pp-packing-location small{font-size:10px}}

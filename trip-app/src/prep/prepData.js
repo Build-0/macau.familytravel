@@ -1,5 +1,6 @@
 import { supabase } from '../supabase.js'
 import { EMPTY_TEMPLATE, DEFAULT_CONFIG } from './seed.js'
+import { defaultBackpackQty } from './packing.js'
 
 // ── 出遊準備:Supabase 讀寫 + 數量計算 + 由範本建立清單 ──
 // 免登入、全家共用:prep_templates 係單一共用列(id='family'),
@@ -43,6 +44,7 @@ const snapshot = (t, days) => ({
   category: t.category || '',
   prepTime: t.prepTime || '',
   qty: computeQty(t, days),
+  backpackQty: defaultBackpackQty(t, computeQty(t, days)),
   qtyRule: t.qtyRule || null,
   condition: t.condition || '',
   note: t.note || '',

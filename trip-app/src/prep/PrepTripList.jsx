@@ -6,6 +6,7 @@ import {
   cacheGet, cacheSet,
 } from './prepData.js'
 import { FilterGlyph, MemberFilter } from './PrepFilters.jsx'
+import { quantity, isPackable, packingAllocation, inPackingLocation, packingLabel } from './packing.js'
 import './prep.css'
 
 const back = () => { window.location.hash = '#/prep' }
@@ -55,6 +56,7 @@ export default function PrepTripList({ slug }) {
   const [msg, setMsg] = useState('')
   const [groupBy, setGroupBy] = useState('prepTime') // 預設按準備時間
   const [member, setMember] = useState('')
+  const [location, setLocation] = useState('all')
   const [statusFilter, setStatusFilter] = useState(() => [...ALL_STATUSES]) // 多選 todo | done | na
   const [q, setQ] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
@@ -153,10 +155,10 @@ export default function PrepTripList({ slug }) {
 
   const upd = (id, patch) => persist({ ...list, items: list.items.map((it) => (it.id === id ? { ...it, ...patch } : it)) })
   const del = (id) => persist({ ...list, items: list.items.filter((it) => it.id !== id) })
-  const addExtra = () => persist({ ...list, items: [...list.items, extraTripItem({ name: '' })] })
+  const addExtra = () => { setLocation('all'); persist({ ...list, items: [...list.items, extraTripItem({ name: '' })] }) }
 
   // 篩選 + 分組
-  const visible = useMemo(() => {
+  const matching = useMemo(() => {
     if (!list) return []
     let arr = list.items
     if (member) arr = arr.filter((it) => (it.members || []).includes(member))
@@ -165,6 +167,7 @@ export default function PrepTripList({ slug }) {
     return arr
   }, [list, member, statusFilter, q])
 
+  const visible = useMemo(() => matching.filter((it) => inPackingLocation(it, location)), [matching, location])
   const groups = useMemo(() => tpl ? groupItems(visible, groupBy, tpl.config) : [], [visible, groupBy, tpl])
   const overall = list ? progress(list.items) : null
   const naCount = list ? list.items.filter((it) => it.status === 'na').length : 0
@@ -174,7 +177,7 @@ export default function PrepTripList({ slug }) {
   const statusLabel = statusFilter.length === ALL_STATUSES.length ? '全部狀態'
     : STATUS_OPTIONS.filter((o) => statusFilter.includes(o.value)).map((o) => o.label).join('／') || '冇揀狀態'
   const groupLabel = groupBy === 'category' ? '按類別' : '按時間'
-  const filterSummary = [memberLabel, statusLabel, groupLabel, q.trim() ? '搜尋「' + q.trim() + '」' : '']
+  const filterSummary = [memberLabel, statusLabel, groupLabel, packingLabel(location), q.trim() ? '搜尋「' + q.trim() + '」' : '']
     .filter(Boolean).join('　·　')
 
   if (err) return <div className="pp-wrap"><header className="pp-top"><button className="pp-back" onClick={back}>‹ 出遊準備</button></header><div className="pp-err">{err}</div></div>
@@ -241,6 +244,7 @@ export default function PrepTripList({ slug }) {
               <input className="pp-search" value={q} autoFocus aria-label="搜尋物資名稱或備註"
                 onChange={(e) => setQ(e.target.value)} placeholder="搜尋物資…" />
             </div>}
+            <PackingLocationFilter items={matching} location={location} onChange={setLocation} />
           </div>
 
           {msg && <div className="pp-inline-msg">{msg}</div>}
@@ -253,9 +257,10 @@ export default function PrepTripList({ slug }) {
                 <div className="pp-group-h"><b>{key}</b><span className="pp-group-p">{gp.done}/{gp.total}</span></div>
                 <div className="pp-rows">
                   {gitems.map((it, idx) => (
-                    <ItemRow key={it.id} it={it} days={days} groupBy={groupBy} menuUp={idx === gitems.length - 1}
+                    <ItemRow key={it.id} it={it} days={days} groupBy={groupBy} location={location} menuUp={idx === gitems.length - 1}
                       onStatus={(s) => upd(it.id, { status: s })}
                       onQty={(qv) => upd(it.id, { qty: qv })}
+                      onPacking={(qty, backpackQty) => upd(it.id, { qty, backpackQty })}
                       onDel={it.fromTemplateId ? null : () => del(it.id)}
                       onName={it.fromTemplateId ? null : (v) => upd(it.id, { name: v })} />
                   ))}
@@ -293,10 +298,13 @@ export default function PrepTripList({ slug }) {
                       if (groupBy !== 'prepTime' && it.prepTime) pmeta.push(it.prepTime)
                       if (it.condition) pmeta.push(it.condition)
                       const box = it.status === 'done' ? '✓' : it.status === 'na' ? '–' : ''
+                      const allocation = packingAllocation(it)
+                      const printQty = location === 'all' ? allocation.total : allocation[location]
+                      if (allocation.eligible) pmeta.push(location === 'all' ? [allocation.backpack > 0 ? '背囊 ' + allocation.backpack : '', allocation.suitcase > 0 ? '行李箱 ' + allocation.suitcase : ''].filter(Boolean).join('／') || '未分配' : packingLabel(location))
                       return (
                         <li key={it.id} className={'s-' + it.status}>
                           <span className="box">{box}</span>
-                          <span className="nm">{it.name}{Number(it.qty) > 1 ? ' ×' + it.qty : ''}</span>
+                          <span className="nm">{it.name}{allocation.eligible || Number(it.qty) > 1 ? ' ×' + printQty : ''}</span>
                           {pmeta.length > 0 && <span className="mt">{pmeta.join(' · ')}</span>}
                           {it.note && <span className="nt">{it.note}</span>}
                         </li>
@@ -378,28 +386,79 @@ const CHECK = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 13l4 4L19 7" /></svg>
 )
 
-function ItemRow({ it, days, groupBy, onStatus, onQty, onDel, onName, menuUp }) {
+// 存放位置與原有成員、狀態、文字搜尋可同時使用；不建立重複物資。
+function PackingLocationFilter({ items, location, onChange }) {
+  const options = [
+    { value: 'all', label: '全部', icon: 'grid' },
+    { value: 'backpack', label: '背囊', icon: 'backpack' },
+    { value: 'suitcase', label: '行李箱', icon: 'luggage' },
+  ]
+  return <div className="pp-packing-filter">
+    <div className="pp-packing-filter-head"><b>存放位置</b><span aria-live="polite">{items.filter((i) => inPackingLocation(i, location)).length} 項</span></div>
+    <div className="pp-packing-locations" role="group" aria-label="存放位置">
+      {options.map((o) => <button type="button" key={o.value} aria-label={o.label + '位置'} aria-pressed={location === o.value}
+        className={'pp-packing-location' + (location === o.value ? ' on' : '')} onClick={() => onChange(o.value)}>
+        <FilterGlyph name={o.icon} /><span>{o.label}</span><small>{items.filter((i) => inPackingLocation(i, o.value)).length}</small>
+      </button>)}
+    </div>
+  </div>
+}
+
+function PackingEditor({ it, allocation, auto, onSave, onClose }) {
+  const [total, setTotal] = useState(allocation.total)
+  const [bag, setBag] = useState(allocation.backpack)
+  const changeTotal = (raw) => {
+    const next = quantity(raw)
+    setTotal(next); setBag((b) => Math.min(b, next))
+  }
+  const changeBag = (raw) => setBag(Math.min(total, quantity(raw)))
+  const changeCase = (raw) => setBag(total - Math.min(total, quantity(raw)))
+  return <div className="pp-packing-editor">
+    <div className="pp-packing-editor-title"><b>編輯數量及存放位置</b><span>背囊只放途中夠用</span></div>
+    <label className="pp-packing-total">旅行總數
+      <div><input type="number" min="0" step="any" inputMode="decimal" aria-label={'修改' + it.name + '總數'} value={total}
+        onChange={(e) => changeTotal(e.target.value)} />
+        {auto != null && auto !== total && <button type="button" className="pp-btn ghost sm" onClick={() => changeTotal(auto)}>自動 {auto}</button>}
+      </div>
+    </label>
+    <div className="pp-packing-fields">
+      <label><span><FilterGlyph name="backpack" />背囊</span>
+        <input type="number" min="0" max={total} step="any" inputMode="decimal" value={bag} aria-label={'修改' + it.name + '背囊數量'} onChange={(e) => changeBag(e.target.value)} /></label>
+      <label><span><FilterGlyph name="luggage" />行李箱</span>
+        <input type="number" min="0" max={total} step="any" inputMode="decimal" value={Number((total - bag).toFixed(8))} aria-label={'修改' + it.name + '行李箱數量'} onChange={(e) => changeCase(e.target.value)} /></label>
+    </div>
+    <div className="pp-packing-editor-foot"><small>共 {total} · 勾選代表整項已準備</small><div>
+      <button type="button" className="pp-btn ghost sm" onClick={onClose}>取消</button>
+      <button type="button" className="pp-btn primary sm" onClick={() => { onSave(total, bag); onClose() }}>完成</button>
+    </div></div>
+  </div>
+}
+
+function ItemRow({ it, days, groupBy, location, onStatus, onQty, onPacking, onDel, onName, menuUp }) {
   const [qtyOpen, setQtyOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const auto = it.qtyRule ? computeQty(it, days) : null
   const na = it.status === 'na'
   const done = it.status === 'done'
   const isExtra = !it.fromTemplateId
+  const allocation = packingAllocation(it)
+  const shownQty = location === 'all' || !allocation.eligible ? allocation.total : allocation[location]
   // 衣物／藥物及護理／飲食 呢啲「物資」類,數量成日要調整(衫褲襪、尿片、濕巾、奶等),一律可改;
   // 其餘(證件/財務/家居檢查/其他等)維持淨係 qty>1、有數量規則或本次專用項目先顯示。
   const qtyCat = it.category === '衣物' || it.category === '藥物及護理' || it.category === '飲食'
-  const showQty = qtyCat || Number(it.qty) > 1 || !!it.qtyRule || isExtra
+  const showQty = allocation.eligible || qtyCat || Number(it.qty) > 1 || !!it.qtyRule || isExtra
 
   // meta:移除同當前分組標題重複嘅文字
   const meta = []
   if (groupBy !== 'member') meta.push(...(it.members || []))
   if (groupBy !== 'prepTime' && it.prepTime) meta.push(it.prepTime)
   if (it.condition) meta.push(it.condition)
+  if (allocation.eligible && location !== 'all' && shownQty !== allocation.total) meta.push('共 ' + allocation.total)
 
   const toggle = () => { if (!na) onStatus(done ? 'todo' : 'done') }
 
   return (
-    <div className={'pp-row s-' + it.status}>
+    <div className={'pp-row pp-packing-row s-' + it.status}>
       {na ? (
         <span className="pp-check" aria-label="此次不適用"><span className="pp-check-box na">–</span></span>
       ) : (
@@ -417,11 +476,17 @@ function ItemRow({ it, days, groupBy, onStatus, onQty, onDel, onName, menuUp }) 
         )}
         {(meta.length > 0 || na) && <span className="pp-row-meta">{na ? ('此次不適用' + (meta.length ? ' · ' + meta.join(' · ') : '')) : meta.join(' · ')}</span>}
         {it.note && <span className="pp-row-note">{it.note}</span>}
+        {allocation.eligible && <button type="button" className="pp-packing-tags" aria-label={'編輯' + it.name + '存放位置'}
+          onClick={(e) => { e.stopPropagation(); setQtyOpen((v) => !v) }}>
+          {allocation.backpack > 0 && <span className="pp-packing-tag bag"><FilterGlyph name="backpack" />背囊 {allocation.backpack}</span>}
+          {allocation.suitcase > 0 && <span className="pp-packing-tag"><FilterGlyph name="luggage" />行李箱 {allocation.suitcase}</span>}
+          {allocation.total === 0 && <span className="pp-packing-tag">未分配</span>}
+        </button>}
       </div>
 
       {showQty && (
         <div className="pp-qty">
-          {qtyOpen ? (
+          {qtyOpen && !allocation.eligible ? (
             <div className="pp-qty-ctl">
               <button type="button" onClick={() => onQty(Math.max(0, (it.qty || 0) - 1))} aria-label="減少">−</button>
               <input type="number" min="0" aria-label={'修改' + it.name + '數量'} value={it.qty} onChange={(e) => onQty(Math.max(0, Number(e.target.value) || 0))} />
@@ -430,7 +495,7 @@ function ItemRow({ it, days, groupBy, onStatus, onQty, onDel, onName, menuUp }) 
               <button type="button" className="pp-qty-done" onClick={() => setQtyOpen(false)} aria-label="完成">✓</button>
             </div>
           ) : (
-            <button type="button" className="pp-qty-chip" onClick={() => setQtyOpen(true)} aria-label={'數量 ' + it.qty + ',點擊修改'}>×{it.qty}</button>
+            <button type="button" className="pp-qty-chip" onClick={() => setQtyOpen((v) => !v)} aria-label={'數量 ' + shownQty + ',點擊修改'}>×{shownQty}</button>
           )}
         </div>
       )}
@@ -441,6 +506,7 @@ function ItemRow({ it, days, groupBy, onStatus, onQty, onDel, onName, menuUp }) 
           <>
             <div className="pp-menu-back" onClick={() => setMenuOpen(false)} />
             <div className={'pp-menu-pop' + (menuUp ? ' up' : '')}>
+              {allocation.eligible && <button type="button" onClick={() => { setQtyOpen(true); setMenuOpen(false) }}>編輯存放位置</button>}
               {na ? (
                 <button type="button" onClick={() => { onStatus('todo'); setMenuOpen(false) }}>恢復準備</button>
               ) : (
@@ -451,6 +517,8 @@ function ItemRow({ it, days, groupBy, onStatus, onQty, onDel, onName, menuUp }) 
           </>
         )}
       </div>
+      {qtyOpen && allocation.eligible && <PackingEditor it={it} allocation={allocation} auto={auto}
+        onSave={onPacking} onClose={() => setQtyOpen(false)} />}
     </div>
   )
 }
