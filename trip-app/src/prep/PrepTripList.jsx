@@ -25,7 +25,7 @@ export default function PrepTripList({ slug }) {
   const [msg, setMsg] = useState('')
   const [groupBy, setGroupBy] = useState('prepTime') // 預設按準備時間
   const [member, setMember] = useState('')
-  const [statusFilter, setStatusFilter] = useState('all') // all | todo | done | na
+  const [statusFilter, setStatusFilter] = useState(() => [...ALL_STATUSES]) // 多選 todo | done | na
   const [q, setQ] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -96,7 +96,7 @@ export default function PrepTripList({ slug }) {
     if (!list) return []
     let arr = list.items
     if (member) arr = arr.filter((it) => (it.members || []).includes(member))
-    if (statusFilter !== 'all') arr = arr.filter((it) => it.status === statusFilter)
+    if (statusFilter.length !== ALL_STATUSES.length) arr = arr.filter((it) => statusFilter.includes(it.status))
     if (q.trim()) { const s = q.trim().toLowerCase(); arr = arr.filter((it) => (it.name || '').toLowerCase().includes(s) || (it.note || '').toLowerCase().includes(s)) }
     return arr
   }, [list, member, statusFilter, q])
@@ -152,16 +152,7 @@ export default function PrepTripList({ slug }) {
                 </select>
                 <FilterGlyph name="chevron" className="pp-select-chevron" />
               </div>
-              <div className={'pp-filter-select' + (statusFilter !== 'all' ? ' active' : '')}>
-                <FilterGlyph name="filter" className="pp-select-leading" />
-                <select aria-label="準備狀態" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-                  <option value="all">所有狀態</option>
-                  <option value="todo">未準備</option>
-                  <option value="done">已準備</option>
-                  <option value="na">不適用</option>
-                </select>
-                <FilterGlyph name="chevron" className="pp-select-chevron" />
-              </div>
+              <StatusMultiFilter value={statusFilter} onChange={setStatusFilter} />
               <button type="button" className={'pp-search-toggle' + (searchOpen ? ' on' : '')}
                 aria-label={searchOpen ? '關閉並清除搜尋' : '搜尋物資'} aria-expanded={searchOpen}
                 onClick={() => { if (searchOpen) setQ(''); setSearchOpen(!searchOpen) }}>
@@ -211,6 +202,59 @@ export default function PrepTripList({ slug }) {
   )
 }
 
+
+const STATUS_OPTIONS = [
+  { value: 'todo', label: '未準備' },
+  { value: 'done', label: '已準備' },
+  { value: 'na', label: '不適用' },
+]
+const ALL_STATUSES = STATUS_OPTIONS.map((s) => s.value)
+
+function StatusMultiFilter({ value, onChange }) {
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef(null)
+  const triggerRef = useRef(null)
+  const all = ALL_STATUSES.every((s) => value.includes(s))
+  const label = all ? '所有狀態' : !value.length ? '未選狀態'
+    : value.length === 1 ? STATUS_OPTIONS.find((s) => s.value === value[0])?.label
+    : value.includes('done') && value.includes('todo') ? '已／未準備' : value.length + ' 項狀態'
+  useEffect(() => {
+    if (!open) return
+    const outside = (e) => { if (!rootRef.current?.contains(e.target)) setOpen(false) }
+    const escape = (e) => {
+      if (e.key === 'Escape') { setOpen(false); triggerRef.current?.focus() }
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [open])
+  return (
+    <div ref={rootRef} className={'pp-filter-select pp-status-filter' + (!all ? ' active' : '')}>
+      <button ref={triggerRef} type="button" className="pp-status-trigger" aria-label={'準備狀態：' + label}
+        aria-expanded={open} aria-controls="pp-status-options" onClick={() => setOpen((v) => !v)}>
+        <FilterGlyph name="filter" className="pp-select-leading" />
+        <span>{label}</span>
+        <FilterGlyph name="chevron" className="pp-select-chevron" />
+      </button>
+      {open && <div className="pp-status-pop" id="pp-status-options" role="group" aria-label="準備狀態（可多選）">
+        {STATUS_OPTIONS.map((s) => (
+          <label key={s.value} className="pp-status-option">
+            <input type="checkbox" checked={value.includes(s.value)}
+              onChange={() => onChange(value.includes(s.value) ? value.filter((v) => v !== s.value) : [...value, s.value])} />
+            <span>{s.label}</span>
+          </label>
+        ))}
+        <div className="pp-status-actions">
+          <button type="button" onClick={() => onChange([...ALL_STATUSES])}>全選</button>
+          <button type="button" className="pp-status-done" onClick={() => { setOpen(false); triggerRef.current?.focus() }}>完成</button>
+        </div>
+      </div>}
+    </div>
+  )
+}
 
 function SaveBadge({ state, onRetry }) {
   if (state === 'error') return <button type="button" className="pp-save error" onClick={onRetry}>儲存失敗 · 重試</button>

@@ -236,3 +236,17 @@
 .pp-template-results{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px;color:var(--pp-soft);font-size:12px}
 .pp-template-results button{border:0;border-radius:8px;background:transparent;color:var(--pp-green-d);font-size:12px;font-weight:750;cursor:pointer;min-height:32px;padding:3px 8px}
 .pp-template-results button:focus-visible{outline:2px solid var(--pp-green);outline-offset:2px}
+
+/* 狀態多選：保留 B 方案單行工具列，選單可獨立切換三種狀態 */
+.pp-status-trigger{position:relative;display:flex;align-items:center;width:100%;height:44px;border:1px solid var(--pp-line);border-radius:11px;background:#fff;color:var(--pp-ink);padding:0 23px 0 32px;font-size:13px;font-weight:700;cursor:pointer;text-align:left}
+.pp-status-trigger span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-status-filter.active .pp-status-trigger{border-color:#b7d6c8;background:var(--pp-tint)}
+.pp-status-pop{position:absolute;z-index:20;top:calc(100% + 6px);right:0;width:184px;padding:6px;background:#fff;border:1px solid var(--pp-line);border-radius:12px;box-shadow:0 8px 26px rgba(0,0,0,.14)}
+.pp-status-option{display:flex;align-items:center;gap:12px;padding:0 10px;min-height:46px;color:var(--pp-ink);font-size:14px;font-weight:650;cursor:pointer;border-radius:8px}
+.pp-status-option:active,.pp-status-option:has(input:checked){background:var(--pp-tint2)}
+.pp-status-option input{accent-color:var(--pp-green);width:21px;height:21px;margin:0;flex:none;cursor:pointer}
+.pp-status-actions{display:flex;gap:6px;padding:6px 2px 2px;border-top:1px solid var(--pp-line);margin-top:4px}
+.pp-status-actions button{flex:1;min-height:44px;font-size:14px;font-weight:700;border:1px solid var(--pp-line);border-radius:8px;background:#fff;color:var(--pp-green-d);cursor:pointer}
+.pp-status-actions .pp-status-done{background:var(--pp-green);border-color:var(--pp-green);color:#fff}
+.pp-status-trigger:focus-visible,.pp-status-option input:focus-visible,.pp-status-actions button:focus-visible{outline:2px solid var(--pp-green);outline-offset:2px}
+@media(max-width:360px){.pp-status-trigger{font-size:12px;padding-left:27px;padding-right:19px}}
