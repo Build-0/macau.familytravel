@@ -32,7 +32,7 @@
         var t=document.createElement('span'); t.textContent='🔄 有新版本'; t.style.whiteSpace='nowrap';
         var go=document.createElement('button'); go.textContent='撳我更新';
         go.style.cssText='padding:7px 15px;border:0;border-radius:99px;background:#2fc8a4;color:#06251f;font:700 14px/1 inherit;cursor:pointer;white-space:nowrap';
-        go.onclick=function(){location.reload();};
+        go.onclick=function(){location.replace(location.pathname+'?r='+Date.now()+location.hash);};
         var x=document.createElement('span'); x.textContent='×';
         x.style.cssText='cursor:pointer;opacity:.55;font-size:20px;line-height:1;padding:0 2px';
         x.onclick=function(){b.remove();};
