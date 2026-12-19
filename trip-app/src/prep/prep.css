@@ -284,6 +284,22 @@
   @page{margin:14mm}
 }
 
+/* ── 桌面版:用闊啲畫面,物資分組排兩欄,一屏顯示多啲項目 ── */
+/* 只套用喺行程清單頁(.pp-wrap-list);範本頁有即展開編輯,維持單欄。 */
+@media(min-width:900px){
+  .pp-wrap-list{max-width:1100px}
+  .pp-wrap-list .pp-groups{columns:2;column-gap:22px;padding:4px 16px 0}
+  .pp-wrap-list .pp-group{break-inside:avoid;padding:0;margin:0 0 18px}
+  .pp-wrap-list .pp-group-h{margin:2px 2px 7px}
+  /* 頂部行程資訊同篩選列維持單欄、置中,唔好拉得太散 */
+  .pp-wrap-list .pp-head,.pp-wrap-list .pp-controls{padding-left:16px;padding-right:16px}
+  .pp-wrap-list .pp-extra,.pp-wrap-list .pp-tripnote{padding-left:16px;padding-right:16px}
+}
+@media(min-width:1500px){
+  .pp-wrap-list{max-width:1480px}
+  .pp-wrap-list .pp-groups{columns:3}
+}
+
 /* 行程清單：列印屬頁面操作，放在固定頂欄右側；篩選維持單行。 */
 .pp-trip-top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding-block:7px;padding-top:calc(7px + env(safe-area-inset-top))}
 .pp-trip-top .pp-back{justify-self:start}

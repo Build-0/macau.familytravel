@@ -184,7 +184,7 @@ export default function PrepTripList({ slug }) {
   if (list === undefined || !trip) return <div className="pp-wrap"><p className="pp-muted" style={{ padding: 20 }}>載入中…</p></div>
 
   return (
-    <div className="pp-wrap">
+    <div className="pp-wrap pp-wrap-list">
       <header ref={topRef} className="pp-top pp-trip-top">
         <button type="button" className="pp-back" onClick={back}>‹ 出遊準備</button>
         <b className="pp-top-t">物資準備</b>
@@ -250,6 +250,7 @@ export default function PrepTripList({ slug }) {
           {msg && <div className="pp-inline-msg">{msg}</div>}
 
           {groups.length === 0 && <p className="pp-muted" style={{ padding: '14px' }}>冇符合嘅物資。</p>}
+          <div className="pp-groups">
           {groups.map(([key, gitems]) => {
             const gp = progress(gitems)
             return (
@@ -268,6 +269,7 @@ export default function PrepTripList({ slug }) {
               </div>
             )
           })}
+          </div>
 
           <div className="pp-extra">
             <button type="button" className="pp-add" onClick={addExtra}>+ 新增本次專用物資</button>
