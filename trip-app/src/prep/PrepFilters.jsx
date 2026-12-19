@@ -23,6 +23,7 @@ export function FilterGlyph({ name, className = '' }) {
     chevron: <path d="m6 9 6 6 6-6" />,
     search: <><circle cx="11" cy="11" r="7" /><path d="m16 16 5 5" /></>,
     close: <path d="m6 6 12 12M18 6 6 18" />,
+    print: <><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2" /><path d="M6 14h12v7H6z" /></>,
   }
   return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor"
     strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>

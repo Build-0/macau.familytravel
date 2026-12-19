@@ -123,6 +123,14 @@ export default function PrepTripList({ slug }) {
   const overall = list ? progress(list.items) : null
   const naCount = list ? list.items.filter((it) => it.status === 'na').length : 0
 
+  // 列印抬頭嘅篩選摘要(反映用家目前揀咗嘅成員／狀態／分組／搜尋)
+  const memberLabel = member ? (member === '全家共用' ? '共用' : member === '仁德共用' ? '兄弟' : member) : '全部成員'
+  const statusLabel = statusFilter.length === ALL_STATUSES.length ? '全部狀態'
+    : STATUS_OPTIONS.filter((o) => statusFilter.includes(o.value)).map((o) => o.label).join('／') || '冇揀狀態'
+  const groupLabel = groupBy === 'category' ? '按類別' : '按時間'
+  const filterSummary = [memberLabel, statusLabel, groupLabel, q.trim() ? '搜尋「' + q.trim() + '」' : '']
+    .filter(Boolean).join('　·　')
+
   if (err) return <div className="pp-wrap"><header className="pp-top"><button className="pp-back" onClick={back}>‹ 出遊準備</button></header><div className="pp-err">{err}</div></div>
   if (list === undefined || !trip) return <div className="pp-wrap"><p className="pp-muted" style={{ padding: 20 }}>載入中…</p></div>
 
@@ -176,6 +184,10 @@ export default function PrepTripList({ slug }) {
                 onClick={() => { if (searchOpen) setQ(''); setSearchOpen(!searchOpen) }}>
                 <FilterGlyph name={searchOpen ? 'close' : 'search'} />
               </button>
+              <button type="button" className="pp-search-toggle" aria-label="列印 / 匯出 PDF"
+                title="列印 / 匯出 PDF（按目前篩選）" onClick={() => window.print()}>
+                <FilterGlyph name="print" />
+              </button>
             </div>
             {searchOpen && <div className="pp-search-wrap">
               <FilterGlyph name="search" />
@@ -214,6 +226,41 @@ export default function PrepTripList({ slug }) {
             本次旅行備註
             <textarea value={list.note} onChange={(e) => setList({ ...list, note: e.target.value })} onBlur={() => persist(list)} rows={3} placeholder="例如:今次唔帶 BB 車 / 酒店有風筒…" />
           </label>
+
+          {/* 列印區:平時收埋,@media print 先顯示;內容跟當前篩選(groups)動態輸出 */}
+          <div className="pp-print" aria-hidden="true">
+            <div className="pp-print-head">
+              <h1>{shortTitle(trip.title)}</h1>
+              <div className="pp-print-sub">{days} 日{dateRange(trip) ? ' · ' + dateRange(trip) : ''}　|　已準備 {overall.done}/{overall.total}</div>
+              <div className="pp-print-filters">{filterSummary}</div>
+            </div>
+            {groups.length === 0 && <p className="pp-print-empty">冇符合嘅物資。</p>}
+            {groups.map(([key, gitems]) => {
+              const gp = progress(gitems)
+              return (
+                <div key={key} className="pp-print-group">
+                  <h2>{key}<span>{gp.done}/{gp.total}</span></h2>
+                  <ul>
+                    {gitems.map((it) => {
+                      const pmeta = [...(it.members || [])]
+                      if (groupBy !== 'prepTime' && it.prepTime) pmeta.push(it.prepTime)
+                      if (it.condition) pmeta.push(it.condition)
+                      const box = it.status === 'done' ? '✓' : it.status === 'na' ? '–' : ''
+                      return (
+                        <li key={it.id} className={'s-' + it.status}>
+                          <span className="box">{box}</span>
+                          <span className="nm">{it.name}{Number(it.qty) > 1 ? ' ×' + it.qty : ''}</span>
+                          {pmeta.length > 0 && <span className="mt">{pmeta.join(' · ')}</span>}
+                          {it.note && <span className="nt">{it.note}</span>}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              )
+            })}
+            {list.note && <div className="pp-print-tripnote"><b>本次備註</b>{list.note}</div>}
+          </div>
         </>
       )}
     </div>

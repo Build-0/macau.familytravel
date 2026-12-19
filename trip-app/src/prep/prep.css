@@ -250,3 +250,36 @@
 .pp-status-actions .pp-status-done{background:var(--pp-green);border-color:var(--pp-green);color:#fff}
 .pp-status-trigger:focus-visible,.pp-status-option input:focus-visible,.pp-status-actions button:focus-visible{outline:2px solid var(--pp-green);outline-offset:2px}
 @media(max-width:360px){.pp-status-trigger{font-size:12px;padding-left:27px;padding-right:19px}}
+
+/* ── 列印 / 匯出 PDF:平時收埋,列印時只顯示列印區(內容跟當前篩選) ── */
+.pp-print{display:none}
+@media print{
+  html,body{background:#fff !important;margin:0}
+  /* 隱藏直接掛喺 body 嘅嘢(例如版本更新 toast)同 app 介面,只留列印區 */
+  body > *:not(#root){display:none !important}
+  .pp-wrap > *:not(.pp-print){display:none !important}
+  .pp-print{display:block !important;color:#000;padding:0;font-family:var(--sans)}
+  .pp-print-head{margin-bottom:10px}
+  .pp-print-head h1{font-size:19px;margin:0 0 3px;font-weight:800}
+  .pp-print-sub{font-size:12px;color:#222}
+  .pp-print-filters{font-size:11.5px;color:#555;margin-top:3px}
+  .pp-print-empty{font-size:13px;color:#555}
+  .pp-print-group{margin-top:13px;break-inside:avoid}
+  .pp-print-group h2{font-size:14px;font-weight:800;margin:0 0 5px;padding-bottom:3px;
+    border-bottom:1.5px solid #000;display:flex;justify-content:space-between;align-items:baseline}
+  .pp-print-group h2 span{font-size:11px;font-weight:600;color:#555}
+  .pp-print ul{list-style:none;margin:0;padding:0}
+  .pp-print li{display:flex;flex-wrap:wrap;align-items:flex-start;gap:7px;
+    padding:3px 0;border-bottom:1px dotted #bbb;font-size:12.5px;break-inside:avoid}
+  .pp-print li .box{flex:none;width:13px;height:13px;border:1.4px solid #000;border-radius:3px;
+    margin-top:1px;font-size:11px;line-height:12px;text-align:center}
+  .pp-print li.s-na{color:#999}
+  .pp-print li.s-na .box{border-style:dashed}
+  .pp-print li.s-done .box{background:#000;color:#fff}
+  .pp-print .nm{font-weight:700}
+  .pp-print .mt{color:#666;font-size:11px;font-weight:400}
+  .pp-print .nt{width:100%;padding-left:20px;color:#555;font-size:11px}
+  .pp-print-tripnote{margin-top:14px;font-size:12px;border:1px solid #999;border-radius:6px;padding:8px 10px}
+  .pp-print-tripnote b{display:block;margin-bottom:3px}
+  @page{margin:14mm}
+}
