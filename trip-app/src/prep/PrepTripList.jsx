@@ -16,6 +16,34 @@ function dateRange(trip) {
   return ds.length > 1 ? ds[0] + ' – ' + ds[ds.length - 1] : ds[0]
 }
 
+// 列印頁(新視窗)用嘅自帶樣式 —— 新視窗冇 prep.css,要內嵌。
+// iOS(尤其加咗落主畫面嘅 standalone 模式)對頁內 window.print() 唔可靠,
+// 所以改為開一個乾淨列印頁,頁頂有掣可手動列印/存 PDF,自動亦會試彈一次。
+const PRINT_DOC_CSS = `*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#000;font-family:-apple-system,"PingFang TC","Noto Sans TC",system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pp-bar{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0f6f54;color:#fff;padding:12px 16px;font-weight:700;font-size:15px}
+.pp-bar button{border:0;border-radius:99px;background:#fff;color:#0b5a44;font:700 14px/1 inherit;padding:9px 18px;cursor:pointer}
+.pp-doc{max-width:720px;margin:0 auto;padding:18px 16px 40px}
+.pp-print-head h1{font-size:20px;margin:0 0 3px;font-weight:800}
+.pp-print-sub{font-size:12.5px;color:#222}
+.pp-print-filters{font-size:12px;color:#666;margin-top:4px}
+.pp-print-empty{font-size:13px;color:#555}
+.pp-print-group{margin-top:15px}
+.pp-print-group h2{font-size:14.5px;font-weight:800;margin:0 0 6px;padding-bottom:3px;border-bottom:1.5px solid #000;display:flex;justify-content:space-between;align-items:baseline}
+.pp-print-group h2 span{font-size:11px;font-weight:600;color:#666}
+.pp-doc ul{list-style:none;margin:0;padding:0}
+.pp-doc li{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;padding:4px 0;border-bottom:1px dotted #bbb;font-size:13px}
+.pp-doc li .box{flex:none;width:14px;height:14px;border:1.5px solid #000;border-radius:3px;margin-top:1px;font-size:11px;line-height:12px;text-align:center}
+.pp-doc li.s-na{color:#999}
+.pp-doc li.s-na .box{border-style:dashed}
+.pp-doc li.s-done .box{background:#000;color:#fff}
+.pp-doc .nm{font-weight:700}
+.pp-doc .mt{color:#666;font-size:11px;font-weight:400}
+.pp-doc .nt{width:100%;padding-left:22px;color:#555;font-size:11px}
+.pp-print-tripnote{margin-top:16px;font-size:12px;border:1px solid #999;border-radius:6px;padding:9px 11px}
+.pp-print-tripnote b{display:block;margin-bottom:3px}
+@media print{.pp-bar{display:none !important}@page{margin:14mm}}`
+
 // #/prep/<slug>:某次旅行嘅獨立準備清單
 export default function PrepTripList({ slug }) {
   // 由本地快取即時顯示(stale-while-revalidate),fetch 返到再更新
@@ -35,7 +63,25 @@ export default function PrepTripList({ slug }) {
   const msgT = useRef(0)
   const lastNext = useRef(null)
   const topRef = useRef(null)
+  const printRef = useRef(null)
   const [topH, setTopH] = useState(0) // 綠色頂欄高度 → 篩選列 sticky 貼喺其下
+
+  // 列印 / 匯出 PDF:開乾淨列印頁(新視窗),自帶樣式,頁頂有掣可手動列印/存 PDF。
+  const printList = () => {
+    const node = printRef.current
+    const title = shortTitle(trip?.title || '') + ' · 出遊準備'
+    if (!node) { try { window.print() } catch (e) {} ; return }
+    const doc = '<!doctype html><html lang="zh-HK"><head><meta charset="utf-8">'
+      + '<meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + '</title>'
+      + '<style>' + PRINT_DOC_CSS + '</style></head><body>'
+      + '<div class="pp-bar"><span>出遊準備清單</span><button type="button" onclick="window.print()">列印 / 儲存 PDF</button></div>'
+      + '<div class="pp-doc">' + node.innerHTML + '</div>'
+      + '<scr' + 'ipt>setTimeout(function(){try{window.focus();window.print()}catch(e){}},600)</scr' + 'ipt>'
+      + '</body></html>'
+    const w = window.open('', '_blank')
+    if (!w) { try { window.print() } catch (e) {} ; return } // 彈窗被擋 → 退用本頁列印
+    w.document.open(); w.document.write(doc); w.document.close()
+  }
 
   // 寫快取:本次清單 + 更新「旅行清單 index」嘅進度快取(令返到 index 即時睇到新進度)
   const cacheList = (data) => {
@@ -185,7 +231,7 @@ export default function PrepTripList({ slug }) {
                 <FilterGlyph name={searchOpen ? 'close' : 'search'} />
               </button>
               <button type="button" className="pp-search-toggle" aria-label="列印 / 匯出 PDF"
-                title="列印 / 匯出 PDF（按目前篩選）" onClick={() => window.print()}>
+                title="列印 / 匯出 PDF（按目前篩選）" onClick={printList}>
                 <FilterGlyph name="print" />
               </button>
             </div>
@@ -228,7 +274,7 @@ export default function PrepTripList({ slug }) {
           </label>
 
           {/* 列印區:平時收埋,@media print 先顯示;內容跟當前篩選(groups)動態輸出 */}
-          <div className="pp-print" aria-hidden="true">
+          <div className="pp-print" aria-hidden="true" ref={printRef}>
             <div className="pp-print-head">
               <h1>{shortTitle(trip.title)}</h1>
               <div className="pp-print-sub">{days} 日{dateRange(trip) ? ' · ' + dateRange(trip) : ''}　|　已準備 {overall.done}/{overall.total}</div>
