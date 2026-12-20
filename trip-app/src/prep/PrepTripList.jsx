@@ -494,6 +494,20 @@ function ItemRow({ it, days, groupBy, location, compact, onStatus, onQty, onPack
   const [qtyOpen, setQtyOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [detailsOpen, setDetailsOpen] = useState(false)
+  const rowRef = useRef(null)
+  // 收埋「編輯數量及存放位置」面板(好高)時,瀏覽器會靜悄悄 shift 個 scroll,令剛改嘅件嘢走位。
+  // 收埋前鎖住當時嘅 scroll 位置,之後約 400ms 內持續壓返(無論 shift 幾時發生都捉到),
+  // 件嘢留喺原位繼續執下一件。
+  const closeQty = () => {
+    const keepY = window.scrollY
+    setQtyOpen(false)
+    const start = performance.now()
+    const hold = () => {
+      if (Math.abs(window.scrollY - keepY) > 1) window.scrollTo(0, keepY)
+      if (performance.now() - start < 400) requestAnimationFrame(hold)
+    }
+    requestAnimationFrame(hold)
+  }
   const auto = it.qtyRule ? computeQty(it, days) : null
   const na = it.status === 'na'
   const done = it.status === 'done'
@@ -522,7 +536,8 @@ function ItemRow({ it, days, groupBy, location, compact, onStatus, onQty, onPack
     {allocation.total === 0 && <span className="pp-packing-tag">未分配</span>}
   </>
   return (
-    <div className={'pp-row pp-packing-row s-' + it.status + (compact ? ' pp-compact-card' : '') + (compact && (qtyOpen || detailsOpen) ? ' pp-compact-expanded' : '')}>
+    <div ref={rowRef} className={'pp-row pp-packing-row s-' + it.status + (compact ? ' pp-compact-card' : '') + (compact && (qtyOpen || detailsOpen) ? ' pp-compact-expanded' : '')}>
+
       {na ? (
         <span className="pp-check" aria-label="此次不適用"><span className="pp-check-box na">–</span></span>
       ) : (
@@ -558,7 +573,7 @@ function ItemRow({ it, days, groupBy, location, compact, onStatus, onQty, onPack
               <input type="number" min="0" aria-label={'修改' + it.name + '數量'} value={it.qty} onChange={(e) => onQty(Math.max(0, Number(e.target.value) || 0))} />
               <button type="button" onClick={() => onQty((it.qty || 0) + 1)} aria-label="增加">+</button>
               {auto != null && auto !== it.qty && <button type="button" className="pp-qty-auto" onClick={() => onQty(auto)}>自動{auto}</button>}
-              <button type="button" className="pp-qty-done" onClick={() => setQtyOpen(false)} aria-label="完成">✓</button>
+              <button type="button" className="pp-qty-done" onClick={closeQty} aria-label="完成">✓</button>
             </div>
           ) : (
             <button type="button" className="pp-qty-chip" onClick={() => setQtyOpen((v) => !v)} aria-label={'數量 ' + shownQty + ',點擊修改'}>×{shownQty}</button>
@@ -590,7 +605,7 @@ function ItemRow({ it, days, groupBy, location, compact, onStatus, onQty, onPack
         {it.note && <p>{it.note}</p>}
       </div>}
       {qtyOpen && allocation.eligible && <PackingEditor it={it} allocation={allocation} auto={auto}
-        onSave={onPacking} onClose={() => setQtyOpen(false)} />}
+        onSave={onPacking} onClose={closeQty} />}
     </div>
   )
 }
