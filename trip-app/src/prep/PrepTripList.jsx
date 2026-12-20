@@ -57,20 +57,6 @@ export default function PrepTripList({ slug }) {
   const [groupBy, setGroupBy] = useState('prepTime') // 預設按準備時間
   const [member, setMember] = useState('')
   const [location, setLocation] = useState('all')
-  // 本機顯示偏好，不寫入旅行資料。
-  const [layout, setLayout] = useState(() => {
-    try {
-      const saved = localStorage.getItem('prep-list-layout-v1')
-      if (saved === 'single' || saved === 'double') return saved
-    } catch {}
-    return window.matchMedia('(max-width: 899px)').matches ? 'double' : 'single'
-  })
-  const compact = layout === 'double'
-  const toggleLayout = () => {
-    const next = compact ? 'single' : 'double'
-    setLayout(next)
-    try { localStorage.setItem('prep-list-layout-v1', next) } catch {}
-  }
   const [statusFilter, setStatusFilter] = useState(() => [...ALL_STATUSES]) // 多選 todo | done | na
   const [q, setQ] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
@@ -236,17 +222,10 @@ export default function PrepTripList({ slug }) {
         <button type="button" className="pp-back" onClick={back}>‹ 出遊準備</button>
         <b className="pp-top-t">物資準備</b>
         {list !== null ? (
-          <div className="pp-top-actions">
-            <button type="button" className="pp-top-print pp-view-toggle" aria-label={compact ? '切換為單欄' : '切換為雙欄'}
-              aria-pressed={compact} title={compact ? '目前雙欄，切換單欄' : '目前單欄，切換雙欄'} onClick={toggleLayout}>
-              <FilterGlyph name={compact ? 'grid' : 'list'} />
-              <span>{compact ? '雙欄' : '單欄'}</span>
-            </button>
-            <button type="button" className="pp-top-print" aria-label="列印 / 匯出 PDF"
-              title="列印 / 匯出 PDF（按目前篩選）" onClick={printList}>
-              <FilterGlyph name="print" />
-            </button>
-          </div>
+          <button type="button" className="pp-top-print" aria-label="列印 / 匯出 PDF"
+            title="列印 / 匯出 PDF（按目前篩選）" onClick={printList}>
+            <FilterGlyph name="print" />
+          </button>
         ) : <span aria-hidden="true" />}
       </header>
 
@@ -304,15 +283,15 @@ export default function PrepTripList({ slug }) {
           {msg && <div className="pp-inline-msg">{msg}</div>}
 
           {groups.length === 0 && <p className="pp-muted" style={{ padding: '14px' }}>冇符合嘅物資。</p>}
-          <div className={'pp-groups' + (compact ? ' pp-groups-compact' : '')}>
+          <div className="pp-groups">
           {groups.map(([key, gitems]) => {
             const gp = progress(gitems)
             return (
               <div key={key} className="pp-group">
                 <div className="pp-group-h"><b>{key}</b><span className="pp-group-p">{gp.done}/{gp.total}</span></div>
-                <div className={'pp-rows' + (compact ? ' pp-rows-compact' : '')}>
+                <div className="pp-rows">
                   {gitems.map((it, idx) => (
-                    <ItemRow key={it.id} it={it} days={days} groupBy={groupBy} location={location} compact={compact} menuUp={idx >= gitems.length - (compact ? 2 : 1)}
+                    <ItemRow key={it.id} it={it} days={days} groupBy={groupBy} location={location} menuUp={idx === gitems.length - 1}
                       onStatus={(s) => upd(it.id, { status: s })}
                       onQty={(qv) => upd(it.id, { qty: qv })}
                       onPacking={(qty, backpackQty) => upd(it.id, { qty, backpackQty })}
@@ -490,10 +469,9 @@ function PackingEditor({ it, allocation, auto, onSave, onClose }) {
   </div>
 }
 
-function ItemRow({ it, days, groupBy, location, compact, onStatus, onQty, onPacking, onDel, onName, menuUp }) {
+function ItemRow({ it, days, groupBy, location, onStatus, onQty, onPacking, onDel, onName, menuUp }) {
   const [qtyOpen, setQtyOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [detailsOpen, setDetailsOpen] = useState(false)
   const rowRef = useRef(null)
   // 收埋「編輯數量及存放位置」面板(好高)時,瀏覽器會靜悄悄 shift 個 scroll,令剛改嘅件嘢走位。
   // 收埋前鎖住當時嘅 scroll 位置,之後約 400ms 內持續壓返(無論 shift 幾時發生都捉到),
@@ -528,16 +506,9 @@ function ItemRow({ it, days, groupBy, location, compact, onStatus, onQty, onPack
   if (allocation.eligible && location !== 'all' && shownQty !== allocation.total) meta.push('共 ' + allocation.total)
 
   const toggle = () => { if (!na) onStatus(done ? 'todo' : 'done') }
-  const compactMeta = [...(it.members || [])]
-  const hasDetails = !!it.note || !!it.condition || (groupBy !== 'prepTime' && !!it.prepTime)
-  const tags = <>
-    {allocation.backpack > 0 && <span className="pp-packing-tag bag"><FilterGlyph name="backpack" />背囊 {allocation.backpack}</span>}
-    {allocation.suitcase > 0 && <span className="pp-packing-tag"><FilterGlyph name="luggage" />{compact && allocation.backpack > 0 ? '箱' : '行李箱'} {allocation.suitcase}</span>}
-    {allocation.total === 0 && <span className="pp-packing-tag">未分配</span>}
-  </>
-  return (
-    <div ref={rowRef} className={'pp-row pp-packing-row s-' + it.status + (compact ? ' pp-compact-card' : '') + (compact && (qtyOpen || detailsOpen) ? ' pp-compact-expanded' : '')}>
 
+  return (
+    <div ref={rowRef} className={'pp-row pp-packing-row s-' + it.status}>
       {na ? (
         <span className="pp-check" aria-label="此次不適用"><span className="pp-check-box na">–</span></span>
       ) : (
@@ -553,19 +524,17 @@ function ItemRow({ it, days, groupBy, location, compact, onStatus, onQty, onPack
         ) : (
           <span className="pp-row-name">{it.name}</span>
         )}
-        {((compact ? compactMeta : meta).length > 0 || na) && <span className="pp-row-meta">{[...(na ? [compact ? '不適用' : '此次不適用'] : []), ...(compact ? compactMeta : meta)].join(' · ')}</span>}
-        {!compact && it.note && <span className="pp-row-note">{it.note}</span>}
-        {!compact && allocation.eligible && <button type="button" className="pp-packing-tags" aria-label={'編輯' + it.name + '存放位置'}
+        {(meta.length > 0 || na) && <span className="pp-row-meta">{na ? ('此次不適用' + (meta.length ? ' · ' + meta.join(' · ') : '')) : meta.join(' · ')}</span>}
+        {it.note && <span className="pp-row-note">{it.note}</span>}
+        {allocation.eligible && <button type="button" className="pp-packing-tags" aria-label={'編輯' + it.name + '存放位置'}
           onClick={(e) => { e.stopPropagation(); setQtyOpen((v) => !v) }}>
-          {tags}
+          {allocation.backpack > 0 && <span className="pp-packing-tag bag"><FilterGlyph name="backpack" />背囊 {allocation.backpack}</span>}
+          {allocation.suitcase > 0 && <span className="pp-packing-tag"><FilterGlyph name="luggage" />行李箱 {allocation.suitcase}</span>}
+          {allocation.total === 0 && <span className="pp-packing-tag">未分配</span>}
         </button>}
       </div>
 
-      {compact && allocation.eligible && <button type="button" className="pp-packing-tags pp-compact-alloc"
-        aria-label={'編輯' + it.name + '存放位置'} aria-expanded={qtyOpen} onClick={() => setQtyOpen((v) => !v)}>
-        {tags}
-      </button>}
-      {showQty && !(compact && allocation.eligible) && (
+      {showQty && (
         <div className="pp-qty">
           {qtyOpen && !allocation.eligible ? (
             <div className="pp-qty-ctl">
@@ -587,7 +556,6 @@ function ItemRow({ it, days, groupBy, location, compact, onStatus, onQty, onPack
           <>
             <div className="pp-menu-back" onClick={() => setMenuOpen(false)} />
             <div className={'pp-menu-pop' + (menuUp ? ' up' : '')}>
-              {compact && hasDetails && <button type="button" onClick={() => { setDetailsOpen((v) => !v); setMenuOpen(false) }}>{detailsOpen ? '收起詳細資料' : '查看詳細資料'}</button>}
               {allocation.eligible && <button type="button" onClick={() => { setQtyOpen(true); setMenuOpen(false) }}>編輯存放位置</button>}
               {na ? (
                 <button type="button" onClick={() => { onStatus('todo'); setMenuOpen(false) }}>恢復準備</button>
@@ -599,11 +567,6 @@ function ItemRow({ it, days, groupBy, location, compact, onStatus, onQty, onPack
           </>
         )}
       </div>
-      {compact && detailsOpen && <div className="pp-compact-detail">
-        <div><b>詳細資料</b><button type="button" onClick={() => setDetailsOpen(false)} aria-label="收起詳細資料">收起</button></div>
-        {meta.length > 0 && <p>{meta.join(' · ')}</p>}
-        {it.note && <p>{it.note}</p>}
-      </div>}
       {qtyOpen && allocation.eligible && <PackingEditor it={it} allocation={allocation} auto={auto}
         onSave={onPacking} onClose={closeQty} />}
     </div>

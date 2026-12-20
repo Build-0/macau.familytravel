@@ -19,7 +19,6 @@ export function FilterGlyph({ name, className = '' }) {
     baby: <><path d="M12 3a9 9 0 1 0 9 9A9 9 0 0 0 12 3c-2 0-3 3-1 4 1 .5 2 0 2-1" /><path d="M8 11h.01M16 11h.01M9 15c1.5 2 4.5 2 6 0" /></>,
     siblings: <><circle cx="7" cy="8" r="3" /><circle cx="17" cy="8" r="3" /><path d="M2 20v-2a5 5 0 0 1 10 0v2M12 20v-2a5 5 0 0 1 10 0v2" /></>,
     calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18M8 14h2m4 0h2m-8 3h2" /></>,
-    list: <><path d="M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01" /></>,
     grid: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></>,
     filter: <><path d="M4 6h16M7 12h10M10 18h4" /></>,
     chevron: <path d="m6 9 6 6 6-6" />,
