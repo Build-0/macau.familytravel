@@ -3,7 +3,7 @@ import { supabase } from '../supabase.js'
 import {
   loadTemplate, loadTripList, saveTripList, buildListFromTemplate,
   syncNewFromTemplate, extraTripItem, computeQty, progress, tripDays,
-  cacheGet, cacheSet, subscribeRow, idSet,
+  cacheGet, cacheSet, subscribeRow,
 } from './prepData.js'
 import { FilterGlyph, MemberFilter } from './PrepFilters.jsx'
 import { quantity, isPackable, packingAllocation, inPackingLocation, packingLabel } from './packing.js'
@@ -69,7 +69,7 @@ export default function PrepTripList({ slug }) {
   const lastNext = useRef(null)
   const topRef = useRef(null)
   const printRef = useRef(null)
-  const baseIds = useRef(new Set())   // 本地基準:上次載入/儲存時嘅 item id 集合(合併儲存用)
+  const base = useRef({ note: '', items: [] })  // 本地基準:上次載入/儲存/收到嘅完整清單(三方合併用)
   const lastWrittenMs = useRef(0)     // 上次本地寫入嘅 server updated_at(ms):realtime echo 判斷
   const [topH, setTopH] = useState(0) // 綠色頂欄高度 → 篩選列 sticky 貼喺其下
   const [chromeHidden, setChromeHidden] = useState(false) // 向下碌收起頂欄+篩選列,向上碌彈返
@@ -117,7 +117,7 @@ export default function PrepTripList({ slug }) {
         setTrip(shaped); if (shaped) cacheSet('trip_' + slug, shaped)
         setTpl(t); cacheSet('tpl', t)
         setList(l); cacheList(l)
-        baseIds.current = idSet(l?.items)
+        base.current = { note: l?.note || '', items: l?.items || [] }
         lastWrittenMs.current = l?._updatedAt ? new Date(l._updatedAt).getTime() : 0
       } catch (e) { setErr(e.message || String(e)) }
     })()
@@ -131,7 +131,7 @@ export default function PrepTripList({ slug }) {
       if (ms && ms <= lastWrittenMs.current) return
       lastWrittenMs.current = ms
       const next = { note: data.note || '', items: Array.isArray(data.items) ? data.items : [] }
-      baseIds.current = idSet(next.items)
+      base.current = { note: next.note, items: next.items }
       setList(next); cacheList(next)
     })
     return off
@@ -176,14 +176,12 @@ export default function PrepTripList({ slug }) {
   const persist = async (next) => {
     setList(next); cacheList(next); lastNext.current = next; setSaveState('saving'); clearTimeout(idleT.current)
     try {
-      const merged = await saveTripList(slug, next, baseIds.current)
-      baseIds.current = idSet(merged.items)
+      const merged = await saveTripList(slug, next, base.current)
+      base.current = { note: merged.note || '', items: merged.items || [] }
       if (merged._updatedAt) lastWrittenMs.current = new Date(merged._updatedAt).getTime()
-      // 若 DB 有別部機新增嘅項目,合併後會多過本地 → 採用合併版本
-      if ((merged.items || []).length !== (next.items || []).length) {
-        const m = { note: merged.note, items: merged.items }
-        setList(m); cacheList(m); lastNext.current = m
-      }
+      // 採用合併結果:若 DB 有別部機/後台改動,合併後會同本地唔同 → 即時反映,唔會覆蓋
+      const m = { note: merged.note || '', items: merged.items || [] }
+      setList(m); cacheList(m); lastNext.current = m
       setSaveState('saved'); toIdle()
     }
     catch (e) { setSaveState('error') }
@@ -195,10 +193,10 @@ export default function PrepTripList({ slug }) {
     try {
       const l = buildListFromTemplate(tpl, days)
       setSaveState('saving')
-      const merged = await saveTripList(slug, l, new Set())
+      const merged = await saveTripList(slug, l, { note: '', items: [] })
       const m = { note: merged.note, items: merged.items }
       setList(m); cacheList(m)
-      baseIds.current = idSet(merged.items)
+      base.current = { note: merged.note || '', items: merged.items || [] }
       if (merged._updatedAt) lastWrittenMs.current = new Date(merged._updatedAt).getTime()
       setSaveState('saved'); toIdle()
     } catch (e) { setErr(e.message || String(e)); setSaveState('error') }

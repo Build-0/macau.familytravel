@@ -52,27 +52,65 @@ const snapshot = (t, days) => ({
   sort: t.sort ?? 0,
 })
 
-// ── 合併式儲存 + 即時同步 ──
-// 每次儲存前先讀 DB 最新,以 item id 合併:保留「別部機新增、而本地基準未見過」嘅 item,
-// 同時尊重本地刪除(本地基準見過、而本地已移除嘅,唔會加返)。咁就唔會整份覆蓋、互相蓋走。
-// baseIds = 本地今次編輯前,由 DB 載入(或上次成功儲存)嗰刻嘅 item id 集合。
+// ── 三方合併式儲存 + 即時同步(防舊分頁覆寫)──
+// 每次儲存前先讀 DB 最新,用「三方合併」:base = 本地今次編輯前載入(或上次成功儲存/收到)嗰份完整資料;
+// local = 本地現時;remote = DB 現時。逐個 item、逐個欄位比對:
+//   • 本地相對 base 真係改過嗰啲欄位 → 用本地(尊重本地編輯)
+//   • 本地冇改過嗰啲 → 用遠端最新(保留別部機/後台改動,唔會被舊分頁蓋走)
+//   • 新增:base 未見過嘅 → 兩邊都保留
+//   • 刪除:一邊刪咗、而另一邊自 base 以嚟冇改過 → 跟隨刪除(唔會翻生)
+// items 以外嘅頂層欄位(範本 config、清單 note)同樣:本地改過先用本地,否則用遠端。
 // 回傳合併後資料 + server updated_at(_updatedAt),供呼叫方更新基準同 realtime echo 判斷。
-async function mergeUpsert(table, keyCol, keyVal, cleanData, baseIds) {
+const eqJson = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+
+// 兩邊都存在同一 id:由遠端最新做底,疊返本地相對 base 真正改過嘅欄位
+function mergeItem(base, local, remote) {
+  const out = { ...remote }
+  const keys = new Set([...Object.keys(base || {}), ...Object.keys(local || {}), ...Object.keys(remote || {})])
+  for (const k of keys) {
+    if (!eqJson(local ? local[k] : undefined, base ? base[k] : undefined)) out[k] = local ? local[k] : undefined
+  }
+  return out
+}
+
+function mergeItems(baseItems, localItems, remoteItems) {
+  const baseMap = new Map((baseItems || []).map((i) => [i.id, i]))
+  const localMap = new Map((localItems || []).map((i) => [i.id, i]))
+  const remoteMap = new Map((remoteItems || []).map((i) => [i.id, i]))
+  const out = []
+  for (const it of localItems || []) {
+    const r = remoteMap.get(it.id)
+    if (r) out.push(mergeItem(baseMap.get(it.id), it, r))   // 兩邊都有 → 逐欄合併
+    else if (!baseMap.has(it.id)) out.push(it)              // 本地新增 → 保留
+    else if (!eqJson(it, baseMap.get(it.id))) out.push(it)  // 遠端刪咗但本地改過 → 保留本地
+    // else:遠端刪咗、本地自 base 以嚟冇改過 → 跟隨刪除
+  }
+  for (const r of remoteItems || []) {
+    if (localMap.has(r.id)) continue
+    if (!baseMap.has(r.id)) out.push(r)                     // 遠端新增 → 保留
+    else if (!eqJson(r, baseMap.get(r.id))) out.push(r)     // 本地刪咗但遠端改過 → 保留遠端
+    // else:本地刪咗、遠端自 base 以嚟冇改過 → 跟隨刪除
+  }
+  return out
+}
+
+async function mergeUpsert(table, keyCol, keyVal, cleanData, base) {
   const { data: row } = await supabase.from(table).select('data').eq(keyCol, keyVal).maybeSingle()
-  const remoteItems = Array.isArray(row?.data?.items) ? row.data.items : []
-  const localItems = Array.isArray(cleanData.items) ? cleanData.items : []
-  const localIds = new Set(localItems.map((i) => i.id))
-  const base = baseIds instanceof Set ? baseIds : new Set(baseIds || [])
-  const remoteNew = remoteItems.filter((r) => r && r.id && !base.has(r.id) && !localIds.has(r.id))
-  const finalData = { ...cleanData, items: [...localItems, ...remoteNew] }
+  const remote = row?.data && typeof row.data === 'object' ? row.data : {}
+  const b = base && typeof base === 'object' ? base : {}
+  const finalData = { items: mergeItems(b.items, cleanData.items, remote.items) }
+  // items 以外嘅頂層欄位(config / note):本地改過用本地,否則用遠端最新
+  const keys = new Set([...Object.keys(cleanData), ...Object.keys(remote)])
+  keys.delete('items')
+  for (const k of keys) {
+    finalData[k] = !eqJson(cleanData[k], b[k]) ? cleanData[k] : (k in remote ? remote[k] : cleanData[k])
+  }
   const { data: up, error } = await supabase.from(table)
     .upsert({ [keyCol]: keyVal, data: finalData }, { onConflict: keyCol })
     .select('updated_at').single()
   if (error) throw error
   return { ...finalData, _updatedAt: up?.updated_at || null }
 }
-
-export const idSet = (items) => new Set((items || []).map((i) => i.id))
 
 // 訂閱某一行嘅即時變更;onRow 收到 {data, updatedAt}。回傳取消訂閱函數。
 export function subscribeRow(table, keyCol, keyVal, onRow) {
@@ -108,9 +146,9 @@ export async function loadTemplate() {
   }
 }
 
-// 合併式儲存;回傳 {config, items, _updatedAt}
-export async function saveTemplate(tpl, baseIds) {
-  return mergeUpsert('prep_templates', 'id', TPL_ID, { config: tpl.config, items: tpl.items }, baseIds)
+// 合併式儲存;base = 上次同步到嘅完整範本 {config, items};回傳 {config, items, _updatedAt}
+export async function saveTemplate(tpl, base) {
+  return mergeUpsert('prep_templates', 'id', TPL_ID, { config: tpl.config, items: tpl.items }, base)
 }
 
 export const makeItem = (over = {}) => ({
@@ -127,9 +165,9 @@ export async function loadTripList(slug) {
   return { note: d.note || '', items: Array.isArray(d.items) ? d.items : [], _updatedAt: data.updated_at || null }
 }
 
-// 合併式儲存;回傳 {note, items, _updatedAt}
-export async function saveTripList(slug, data, baseIds) {
-  return mergeUpsert('prep_trip_lists', 'trip_slug', slug, { note: data.note || '', items: data.items || [] }, baseIds)
+// 合併式儲存;base = 上次同步到嘅完整清單 {note, items};回傳 {note, items, _updatedAt}
+export async function saveTripList(slug, data, base) {
+  return mergeUpsert('prep_trip_lists', 'trip_slug', slug, { note: data.note || '', items: data.items || [] }, base)
 }
 
 // 由最新範本建立一份新清單(快照,獨立保存)

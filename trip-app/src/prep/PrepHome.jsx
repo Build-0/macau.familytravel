@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../supabase.js'
 import { SITE_BASE } from '../site.js'
-import { loadTemplate, saveTemplate, makeItem, loadTripList, progress, tripDays, cacheGet, cacheSet, subscribeRow, subscribeTable, idSet } from './prepData.js'
+import { loadTemplate, saveTemplate, makeItem, loadTripList, progress, tripDays, cacheGet, cacheSet, subscribeRow, subscribeTable } from './prepData.js'
 import { DEFAULT_CONFIG } from './seed.js'
 import { FilterGlyph, MemberFilter } from './PrepFilters.jsx'
 import { isPackable, suggestedBackpackLimit } from './packing.js'
@@ -22,7 +22,7 @@ export default function PrepHome() {
   const lastNext = useRef(null)
   const topRef = useRef(null)
   const [topH, setTopH] = useState(0)
-  const baseIds = useRef(new Set())   // 範本基準 item id 集合(合併儲存用)
+  const base = useRef({ config: {}, items: [] })  // 範本基準:上次同步到嘅完整範本(三方合併用)
   const lastWrittenMs = useRef(0)     // 上次本地寫入範本嘅 server updated_at(ms)
 
   useEffect(() => {
@@ -45,7 +45,7 @@ export default function PrepHome() {
     // 永久範本獨立載入(只喺「永久範本」tab / 建立清單時先用到),唔好阻住旅行清單顯示。
     loadTemplate().then((t) => {
       setTpl(t); cacheSet('tpl', t)
-      baseIds.current = idSet(t.items)
+      base.current = { config: t.config, items: t.items }
       lastWrittenMs.current = t._updatedAt ? new Date(t._updatedAt).getTime() : 0
     }).catch((e) => setErr(e.message || String(e)))
   }, [])
@@ -62,7 +62,7 @@ export default function PrepHome() {
     if (ms && ms <= lastWrittenMs.current) return
     lastWrittenMs.current = ms
     const t = { config: { ...DEFAULT_CONFIG, ...(data.config || {}) }, items: Array.isArray(data.items) ? data.items : [] }
-    baseIds.current = idSet(t.items)
+    base.current = { config: t.config, items: t.items }
     setTpl(t); cacheSet('tpl', t)
   }), [])
 
@@ -83,14 +83,12 @@ export default function PrepHome() {
   const persist = async (next) => {
     setTpl(next); cacheSet('tpl', next); lastNext.current = next; setSaveState('saving'); clearTimeout(idleT.current)
     try {
-      const merged = await saveTemplate(next, baseIds.current)
-      baseIds.current = idSet(merged.items)
+      const merged = await saveTemplate(next, base.current)
+      base.current = { config: merged.config, items: merged.items }
       if (merged._updatedAt) lastWrittenMs.current = new Date(merged._updatedAt).getTime()
-      // 若 DB 有別部機新增嘅項目,合併後會多過本地 → 採用合併版本
-      if ((merged.items || []).length !== (next.items || []).length) {
-        const m = { config: merged.config, items: merged.items }
-        setTpl(m); cacheSet('tpl', m); lastNext.current = m
-      }
+      // 採用合併結果:若 DB 有別部機/後台改動,合併後會同本地唔同 → 即時反映,唔會覆蓋
+      const m = { config: merged.config, items: merged.items }
+      setTpl(m); cacheSet('tpl', m); lastNext.current = m
       setSaveState('saved'); toIdle()
     }
     catch (e) { setSaveState('error') }
