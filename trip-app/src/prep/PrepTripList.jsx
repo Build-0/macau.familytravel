@@ -272,7 +272,7 @@ export default function PrepTripList({ slug }) {
 
           <div className="pp-controls" style={{ top: topH }}>
             <MemberFilter members={tpl?.config?.members || []} value={member} onChange={setMember} />
-            <div className="pp-filter-toolbar">
+            <div className="pp-filter-toolbar pp-filter-toolbar-2btn">
               <div className="pp-filter-select">
                 <FilterGlyph name={groupBy === 'category' ? 'grid' : groupBy === 'member' ? 'users' : 'calendar'} className="pp-select-leading" />
                 <select aria-label="分組方式" value={groupBy} onChange={(e) => setGroupBy(e.target.value)}>

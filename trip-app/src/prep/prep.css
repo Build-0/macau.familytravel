@@ -214,6 +214,8 @@
 .pp-member-icon.on .pp-member-tile{background:var(--pp-green);border-color:var(--pp-green);color:#fff}
 .pp-member-icon.on .pp-member-label{color:var(--pp-green-d);font-weight:800}
 .pp-filter-toolbar{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 44px;gap:7px;align-items:center}
+/* 行程清單:分組 + 狀態 + 搜尋 + 排序,兩個細掣同一行,唔好另起一行霸位 */
+.pp-filter-toolbar-2btn{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 44px 44px}
 .pp-filter-select{min-width:0;position:relative;color:var(--pp-green-d)}
 .pp-filter-select select{appearance:none;-webkit-appearance:none;display:block;min-width:0;width:100%;height:44px;border:1px solid var(--pp-line);border-radius:11px;background:#fff;color:var(--pp-ink);padding:0 23px 0 32px;font-size:13px;font-weight:700;cursor:pointer}
 .pp-filter-select.active select{border-color:#b7d6c8;background:var(--pp-tint)}
