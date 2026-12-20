@@ -539,9 +539,9 @@ function PackingEditor({ it, allocation, auto, onSave, onClose }) {
   const changeCase = (raw) => setBag(total - Math.min(total, quantity(raw)))
   return <div className="pp-packing-editor">
     <div className="pp-packing-editor-title"><b>數量及存放</b>
-      {auto != null && auto !== total
-        ? <button type="button" className="pp-btn ghost sm" onClick={() => changeTotal(auto)}>自動 {auto}</button>
-        : <span>背囊只放途中夠用</span>}
+      {auto != null && auto !== total && (
+        <button type="button" className="pp-btn ghost sm" onClick={() => changeTotal(auto)}>自動 {auto}</button>
+      )}
     </div>
     <div className="pp-packing-fields">
       <label className="pp-f-total"><span>總數</span>
