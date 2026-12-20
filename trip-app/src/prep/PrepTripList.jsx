@@ -72,6 +72,7 @@ export default function PrepTripList({ slug }) {
   const baseIds = useRef(new Set())   // 本地基準:上次載入/儲存時嘅 item id 集合(合併儲存用)
   const lastWrittenMs = useRef(0)     // 上次本地寫入嘅 server updated_at(ms):realtime echo 判斷
   const [topH, setTopH] = useState(0) // 綠色頂欄高度 → 篩選列 sticky 貼喺其下
+  const [chromeHidden, setChromeHidden] = useState(false) // 向下碌收起頂欄+篩選列,向上碌彈返
 
   // 列印 / 匯出 PDF:開乾淨列印頁(新視窗),自帶樣式,頁頂有掣可手動列印/存 PDF。
   const printList = () => {
@@ -146,6 +147,27 @@ export default function PrepTripList({ slug }) {
     window.addEventListener('resize', upd)
     return () => { ro.disconnect(); window.removeEventListener('resize', upd) }
   }, [list, trip])
+
+  // 向下碌 → 收起綠色頂欄 + 篩選列(騰返空間睇清單);向上碌 / 近頂 → 彈返出嚟
+  useEffect(() => {
+    let lastY = window.scrollY
+    let ticking = false
+    const onScroll = () => {
+      if (ticking) return
+      ticking = true
+      requestAnimationFrame(() => {
+        const y = window.scrollY
+        const dy = y - lastY
+        if (y < 24) setChromeHidden(false)
+        else if (dy > 6 && y > 120) setChromeHidden(true)
+        else if (dy < -6) setChromeHidden(false)
+        lastY = y
+        ticking = false
+      })
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   const days = tripDays(trip)
   const toIdle = () => { clearTimeout(idleT.current); idleT.current = setTimeout(() => setSaveState('idle'), 1600) }
@@ -254,7 +276,7 @@ export default function PrepTripList({ slug }) {
 
   return (
     <div className="pp-wrap pp-wrap-list">
-      <header ref={topRef} className="pp-top pp-trip-top">
+      <header ref={topRef} className={'pp-top pp-trip-top' + (chromeHidden ? ' pp-chrome-hide' : '')}>
         <button type="button" className="pp-back" onClick={back}>‹ 出遊準備</button>
         <b className="pp-top-t">物資準備</b>
         {list !== null ? (
@@ -290,7 +312,7 @@ export default function PrepTripList({ slug }) {
             </div>
           </div>
 
-          <div className="pp-controls" style={{ top: topH }}>
+          <div className={'pp-controls' + (chromeHidden ? ' pp-chrome-hide' : '')} style={{ top: topH, transform: chromeHidden ? `translateY(calc(-100% - ${topH}px))` : undefined }}>
             <MemberFilter members={tpl?.config?.members || []} value={member} onChange={setMember} />
             <div className="pp-filter-toolbar pp-filter-toolbar-2btn">
               <div className="pp-filter-select">
