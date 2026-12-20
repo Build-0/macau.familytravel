@@ -60,6 +60,7 @@ export default function PrepTripList({ slug }) {
   const [statusFilter, setStatusFilter] = useState(() => [...ALL_STATUSES]) // 多選 todo | done | na
   const [q, setQ] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
+  const [sortMode, setSortMode] = useState(false) // 排序模式:每格出 ↑↓ 自訂次序
   const [busy, setBusy] = useState(false)
   const idleT = useRef(0)
   const msgT = useRef(0)
@@ -190,6 +191,21 @@ export default function PrepTripList({ slug }) {
   const del = (id) => persist({ ...list, items: list.items.filter((it) => it.id !== id) })
   const addExtra = () => { setLocation('all'); persist({ ...list, items: [...list.items, extraTripItem({ name: '' })] }) }
 
+  // 自訂排序:將兩件相鄰(同一分組內)物資對調位置。
+  // 先把所有 sort 正規化成唯一遞增整數(保持現有次序),再交換兩件嘅 sort,避免重複值換唔到。
+  const swapSort = (idA, idB) => {
+    const ranked = list.items.map((it, i) => ({ it, i }))
+      .sort((x, y) => (Number(x.it.sort) || 0) - (Number(y.it.sort) || 0) || x.i - y.i)
+    const rank = new Map(ranked.map((o, r) => [o.it.id, r]))
+    const ra = rank.get(idA), rb = rank.get(idB)
+    if (ra == null || rb == null) return
+    const items = list.items.map((it) => ({
+      ...it,
+      sort: it.id === idA ? rb : it.id === idB ? ra : rank.get(it.id),
+    }))
+    persist({ ...list, items })
+  }
+
   // 篩選 + 分組
   const matching = useMemo(() => {
     if (!list) return []
@@ -271,6 +287,11 @@ export default function PrepTripList({ slug }) {
                 onClick={() => { if (searchOpen) setQ(''); setSearchOpen(!searchOpen) }}>
                 <FilterGlyph name={searchOpen ? 'close' : 'search'} />
               </button>
+              <button type="button" className={'pp-search-toggle pp-sort-toggle' + (sortMode ? ' on' : '')}
+                aria-label={sortMode ? '完成排序' : '自訂排序'} aria-pressed={sortMode} title="自訂排序(上下移動)"
+                onClick={() => setSortMode((v) => !v)}>
+                {sortMode ? <span className="pp-sort-done">完成</span> : SORT_ICON}
+              </button>
             </div>
             {searchOpen && <div className="pp-search-wrap">
               <FilterGlyph name="search" />
@@ -281,6 +302,7 @@ export default function PrepTripList({ slug }) {
           </div>
 
           {msg && <div className="pp-inline-msg">{msg}</div>}
+          {sortMode && <div className="pp-sort-hint">排序模式:用 ↑ ↓ 喺同一分組內移動;搞掂撳「完成」。</div>}
 
           {groups.length === 0 && <p className="pp-muted" style={{ padding: '14px' }}>冇符合嘅物資。</p>}
           <div className="pp-groups">
@@ -292,6 +314,9 @@ export default function PrepTripList({ slug }) {
                 <div className="pp-rows">
                   {gitems.map((it, idx) => (
                     <ItemRow key={it.id} it={it} days={days} groupBy={groupBy} location={location} menuUp={idx === gitems.length - 1}
+                      sortMode={sortMode}
+                      onMoveUp={idx > 0 ? () => swapSort(it.id, gitems[idx - 1].id) : null}
+                      onMoveDown={idx < gitems.length - 1 ? () => swapSort(it.id, gitems[idx + 1].id) : null}
                       onStatus={(s) => upd(it.id, { status: s })}
                       onQty={(qv) => upd(it.id, { qty: qv })}
                       onPacking={(qty, backpackQty) => upd(it.id, { qty, backpackQty })}
@@ -421,6 +446,13 @@ const CHECK = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 13l4 4L19 7" /></svg>
 )
 
+// 「自訂排序」掣嘅上下箭嘴 icon
+const SORT_ICON = (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M8 4v16M8 4L5 7M8 4l3 3M16 20V4M16 20l-3-3M16 20l3-3" />
+  </svg>
+)
+
 // 存放位置與原有成員、狀態、文字搜尋可同時使用；不建立重複物資。
 function PackingLocationFilter({ items, location, onChange }) {
   const options = [
@@ -470,7 +502,7 @@ function PackingEditor({ it, allocation, auto, onSave, onClose }) {
   </div>
 }
 
-function ItemRow({ it, days, groupBy, location, onStatus, onQty, onPacking, onDel, onName, menuUp }) {
+function ItemRow({ it, days, groupBy, location, sortMode, onMoveUp, onMoveDown, onStatus, onQty, onPacking, onDel, onName, menuUp }) {
   const [qtyOpen, setQtyOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const rowRef = useRef(null)
@@ -519,7 +551,7 @@ function ItemRow({ it, days, groupBy, location, onStatus, onQty, onPacking, onDe
         </button>
       )}
 
-      <div className="pp-row-main" onClick={na || isExtra ? undefined : toggle}>
+      <div className="pp-row-main" onClick={na || isExtra || sortMode ? undefined : toggle}>
         {isExtra && onName ? (
           <input className="pp-row-nameinput" value={it.name} onChange={(e) => onName(e.target.value)} placeholder="物資名稱" onClick={(e) => e.stopPropagation()} />
         ) : (
@@ -535,6 +567,12 @@ function ItemRow({ it, days, groupBy, location, onStatus, onQty, onPacking, onDe
         </button>}
       </div>
 
+      {sortMode ? (
+        <div className="pp-sort-ctrl">
+          <button type="button" className="pp-sort-btn" aria-label={'上移 ' + it.name} disabled={!onMoveUp} onClick={onMoveUp || undefined}>↑</button>
+          <button type="button" className="pp-sort-btn" aria-label={'下移 ' + it.name} disabled={!onMoveDown} onClick={onMoveDown || undefined}>↓</button>
+        </div>
+      ) : (<>
       {showQty && (
         <div className="pp-qty">
           {qtyOpen && !allocation.eligible ? (
@@ -568,6 +606,7 @@ function ItemRow({ it, days, groupBy, location, onStatus, onQty, onPacking, onDe
           </>
         )}
       </div>
+      </>)}
       {qtyOpen && allocation.eligible && <PackingEditor it={it} allocation={allocation} auto={auto}
         onSave={onPacking} onClose={closeQty} />}
     </div>
