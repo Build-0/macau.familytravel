@@ -306,9 +306,12 @@
 /* ── 桌面版:首頁(#/prep,揀行程 + 永久範本)用闊畫面 ── */
 @media(min-width:900px){
   .pp-wrap-home{max-width:1080px}
-  /* 旅行清單:卡片兩欄並排,用盡左右空間 */
-  .pp-trips-sec{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;padding:18px 16px}
-  .pp-trips-sec .pp-trip{margin:0;height:100%}
+  /* 旅行清單:卡片做固定闊度 tile(直向:標題上、進度底),橫向排,唔好攤成長條 */
+  .pp-trips-sec{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,330px));justify-content:start;gap:14px;align-items:stretch;padding:18px 16px}
+  .pp-trips-sec .pp-trip{margin:0;flex-direction:column;align-items:stretch;gap:12px;min-height:118px;padding:16px 18px}
+  .pp-trips-sec .pp-trip-pct{width:100%;flex-direction:row;align-items:center;gap:10px}
+  .pp-trips-sec .pp-trip-track{flex:1}
+  .pp-trips-sec .pp-trip-new{align-self:flex-start}
   .pp-trips-sec .pp-muted,.pp-trips-sec .pp-hint{grid-column:1/-1;margin:0}
   /* 永久範本:分類卡片兩欄(masonry),一屏睇多啲 */
   .pp-wrap-home .pp-cats{columns:2;column-gap:22px}
@@ -318,7 +321,6 @@
 }
 @media(min-width:1400px){
   .pp-wrap-home{max-width:1320px}
-  .pp-trips-sec{grid-template-columns:1fr 1fr 1fr}
   .pp-wrap-home .pp-cats{columns:3}
 }
 
