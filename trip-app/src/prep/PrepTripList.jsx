@@ -60,7 +60,9 @@ export default function PrepTripList({ slug }) {
   const [statusFilter, setStatusFilter] = useState(() => [...ALL_STATUSES]) // 多選 todo | done | na
   const [q, setQ] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
-  const [sortMode, setSortMode] = useState(false) // 排序模式:每格出 ↑↓ 自訂次序
+  const [sortMode, setSortMode] = useState(false) // 排序模式:↑↓ 或拖曳自訂次序
+  const [dragId, setDragId] = useState(null)       // 拖緊嗰件
+  const [dragOverId, setDragOverId] = useState(null) // 拖到邊件之上
   const [busy, setBusy] = useState(false)
   const idleT = useRef(0)
   const msgT = useRef(0)
@@ -191,20 +193,38 @@ export default function PrepTripList({ slug }) {
   const del = (id) => persist({ ...list, items: list.items.filter((it) => it.id !== id) })
   const addExtra = () => { setLocation('all'); persist({ ...list, items: [...list.items, extraTripItem({ name: '' })] }) }
 
-  // 自訂排序:將兩件相鄰(同一分組內)物資對調位置。
-  // 先把所有 sort 正規化成唯一遞增整數(保持現有次序),再交換兩件嘅 sort,避免重複值換唔到。
-  const swapSort = (idA, idB) => {
+  // 自訂排序共用:將所有 sort 正規化成唯一遞增整數(保持現有次序),避免重複值換唔郁。
+  const computeRanks = () => {
     const ranked = list.items.map((it, i) => ({ it, i }))
       .sort((x, y) => (Number(x.it.sort) || 0) - (Number(y.it.sort) || 0) || x.i - y.i)
-    const rank = new Map(ranked.map((o, r) => [o.it.id, r]))
+    return new Map(ranked.map((o, r) => [o.it.id, r]))
+  }
+  // ↑↓:將兩件相鄰(同一分組內)物資對調位置。
+  const swapSort = (idA, idB) => {
+    const rank = computeRanks()
     const ra = rank.get(idA), rb = rank.get(idB)
     if (ra == null || rb == null) return
-    const items = list.items.map((it) => ({
-      ...it,
-      sort: it.id === idA ? rb : it.id === idB ? ra : rank.get(it.id),
-    }))
-    persist({ ...list, items })
+    persist({ ...list, items: list.items.map((it) => ({ ...it, sort: it.id === idA ? rb : it.id === idB ? ra : rank.get(it.id) })) })
   }
+  // 拖曳:將 fromId 搬到同組 toId 位置(向下拖 → 放喺目標之後,向上拖 → 之前)。
+  // 只重排該組佔用嘅 sort 槽位,唔影響其他分組。
+  const moveInGroup = (groupIds, fromId, toId) => {
+    if (!fromId || fromId === toId || !groupIds.includes(fromId) || !groupIds.includes(toId)) return
+    const rank = computeRanks()
+    const origFrom = groupIds.indexOf(fromId), origTo = groupIds.indexOf(toId)
+    const newOrder = groupIds.filter((id) => id !== fromId)
+    let at = newOrder.indexOf(toId)
+    if (origFrom < origTo) at += 1
+    newOrder.splice(at, 0, fromId)
+    const slots = groupIds.map((id) => rank.get(id)).sort((a, b) => a - b)
+    const slotFor = new Map(newOrder.map((id, i) => [id, slots[i]]))
+    persist({ ...list, items: list.items.map((it) => ({ ...it, sort: slotFor.has(it.id) ? slotFor.get(it.id) : rank.get(it.id) })) })
+  }
+  const dragRef = useRef(null)
+  const onDragStartItem = (id) => { dragRef.current = id; setDragId(id) }
+  const onDragOverItem = (id) => setDragOverId((v) => (v === id ? v : id))
+  const onDragEndItem = () => { dragRef.current = null; setDragId(null); setDragOverId(null) }
+  const onDropItem = (groupIds, targetId) => { const from = dragRef.current; onDragEndItem(); moveInGroup(groupIds, from, targetId) }
 
   // 篩選 + 分組
   const matching = useMemo(() => {
@@ -274,11 +294,10 @@ export default function PrepTripList({ slug }) {
             <MemberFilter members={tpl?.config?.members || []} value={member} onChange={setMember} />
             <div className="pp-filter-toolbar pp-filter-toolbar-2btn">
               <div className="pp-filter-select">
-                <FilterGlyph name={groupBy === 'category' ? 'grid' : groupBy === 'member' ? 'users' : 'calendar'} className="pp-select-leading" />
+                <FilterGlyph name={groupBy === 'category' ? 'grid' : 'calendar'} className="pp-select-leading" />
                 <select aria-label="分組方式" value={groupBy} onChange={(e) => setGroupBy(e.target.value)}>
                   <option value="prepTime">按時間分組</option>
                   <option value="category">按類別分組</option>
-                  <option value="member">按成員分組</option>
                 </select>
                 <FilterGlyph name="chevron" className="pp-select-chevron" />
               </div>
@@ -303,12 +322,13 @@ export default function PrepTripList({ slug }) {
           </div>
 
           {msg && <div className="pp-inline-msg">{msg}</div>}
-          {sortMode && <div className="pp-sort-hint">排序模式:用 ↑ ↓ 喺同一分組內移動;搞掂撳「完成」。</div>}
+          {sortMode && <div className="pp-sort-hint">排序模式:直接拖曳卡片,或用 ↑ ↓ 喺同一分組內移動;搞掂撳「完成」。</div>}
 
           {groups.length === 0 && <p className="pp-muted" style={{ padding: '14px' }}>冇符合嘅物資。</p>}
           <div className="pp-groups">
           {groups.map(([key, gitems]) => {
             const gp = progress(gitems)
+            const groupIds = gitems.map((g) => g.id)
             return (
               <div key={key} className="pp-group">
                 <div className="pp-group-h"><b>{key}</b><span className="pp-group-p">{gp.done}/{gp.total}</span></div>
@@ -316,6 +336,11 @@ export default function PrepTripList({ slug }) {
                   {gitems.map((it, idx) => (
                     <ItemRow key={it.id} it={it} days={days} groupBy={groupBy} location={location} menuUp={idx === gitems.length - 1}
                       sortMode={sortMode}
+                      dragging={dragId === it.id} dragOver={dragOverId === it.id && dragId !== it.id}
+                      onDragStart={() => onDragStartItem(it.id)}
+                      onDragOver={() => onDragOverItem(it.id)}
+                      onDrop={() => onDropItem(groupIds, it.id)}
+                      onDragEnd={onDragEndItem}
                       onMoveUp={idx > 0 ? () => swapSort(it.id, gitems[idx - 1].id) : null}
                       onMoveDown={idx < gitems.length - 1 ? () => swapSort(it.id, gitems[idx + 1].id) : null}
                       onStatus={(s) => upd(it.id, { status: s })}
@@ -454,6 +479,15 @@ const SORT_ICON = (
   </svg>
 )
 
+// 拖曳手柄(六點)icon
+const GRIP_ICON = (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+    <circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" />
+    <circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" />
+    <circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" />
+  </svg>
+)
+
 // 存放位置與原有成員、狀態、文字搜尋可同時使用；不建立重複物資。
 function PackingLocationFilter({ items, location, onChange }) {
   const options = [
@@ -503,7 +537,7 @@ function PackingEditor({ it, allocation, auto, onSave, onClose }) {
   </div>
 }
 
-function ItemRow({ it, days, groupBy, location, sortMode, onMoveUp, onMoveDown, onStatus, onQty, onPacking, onDel, onName, menuUp }) {
+function ItemRow({ it, days, groupBy, location, sortMode, dragging, dragOver, onDragStart, onDragOver, onDrop, onDragEnd, onMoveUp, onMoveDown, onStatus, onQty, onPacking, onDel, onName, menuUp }) {
   const [qtyOpen, setQtyOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const rowRef = useRef(null)
@@ -542,7 +576,13 @@ function ItemRow({ it, days, groupBy, location, sortMode, onMoveUp, onMoveDown, 
   const toggle = () => { if (!na) onStatus(done ? 'todo' : 'done') }
 
   return (
-    <div ref={rowRef} className={'pp-row pp-packing-row s-' + it.status}>
+    <div ref={rowRef}
+      className={'pp-row pp-packing-row s-' + it.status + (sortMode ? ' pp-sortable' : '') + (dragging ? ' pp-dragging' : '') + (dragOver ? ' pp-dragover' : '')}
+      draggable={sortMode || undefined}
+      onDragStart={sortMode ? (e) => { e.dataTransfer.effectAllowed = 'move'; onDragStart && onDragStart() } : undefined}
+      onDragOver={sortMode ? (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; onDragOver && onDragOver() } : undefined}
+      onDrop={sortMode ? (e) => { e.preventDefault(); onDrop && onDrop() } : undefined}
+      onDragEnd={sortMode ? () => onDragEnd && onDragEnd() : undefined}>
       {na ? (
         <span className="pp-check" aria-label="此次不適用"><span className="pp-check-box na">–</span></span>
       ) : (
@@ -570,6 +610,7 @@ function ItemRow({ it, days, groupBy, location, sortMode, onMoveUp, onMoveDown, 
 
       {sortMode ? (
         <div className="pp-sort-ctrl">
+          <span className="pp-drag-grip" aria-hidden="true">{GRIP_ICON}</span>
           <button type="button" className="pp-sort-btn" aria-label={'上移 ' + it.name} disabled={!onMoveUp} onClick={onMoveUp || undefined}>↑</button>
           <button type="button" className="pp-sort-btn" aria-label={'下移 ' + it.name} disabled={!onMoveDown} onClick={onMoveDown || undefined}>↓</button>
         </div>

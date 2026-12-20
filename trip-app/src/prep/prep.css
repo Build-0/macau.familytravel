@@ -376,5 +376,11 @@
 .pp-sort-btn{width:40px;height:40px;border:1.5px solid var(--pp-line);border-radius:9px;background:#fff;color:var(--pp-green-d);font-size:20px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center}
 .pp-sort-btn:disabled{opacity:.32}
 .pp-sort-btn:active:not(:disabled){background:var(--pp-tint)}
+.pp-drag-grip{flex:none;display:flex;align-items:center;color:var(--pp-mute)}
+/* 拖曳:整行可抓,拖緊半透明,拖到邊件就喺上方畫綠線 */
+.pp-sortable{cursor:grab}
+.pp-sortable:active{cursor:grabbing}
+.pp-dragging{opacity:.4}
+.pp-dragover{box-shadow:inset 0 3px 0 0 var(--pp-green)}
 .pp-packing-location:focus-visible,.pp-packing-tags:focus-visible{outline:2px solid var(--pp-green);outline-offset:2px}
 @media(max-width:360px){.pp-packing-location{font-size:12px;gap:4px}.pp-packing-location small{font-size:10px}}
