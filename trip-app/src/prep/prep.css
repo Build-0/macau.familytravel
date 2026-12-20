@@ -14,9 +14,7 @@
 /* 頂欄 */
 .pp-top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;
   background:var(--pp-green);color:#fff;padding:12px 14px;
-  padding-top:calc(12px + env(safe-area-inset-top));
-  transition:transform .24s ease;will-change:transform}
-.pp-top.pp-chrome-hide{transform:translateY(-100%)}
+  padding-top:calc(12px + env(safe-area-inset-top))}
 .pp-top-t{flex:1;min-width:0;font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 .pp-back,.pp-logout{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:999px;
   padding:7px 13px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
@@ -124,7 +122,7 @@
 
 /* 控制:切換 / 搜尋 / 篩選(精簡) */
 /* 控制區:sticky 凍結喺綠色頂欄下(top 由 JS 量度頂欄高度設定),方便碌清單時篩選 */
-.pp-controls{padding:10px 14px;display:flex;flex-direction:column;gap:9px;background:var(--pp-tint2);border-bottom:1px solid var(--pp-line);position:sticky;z-index:15;transition:transform .24s ease;will-change:transform}
+.pp-controls{padding:10px 14px;display:flex;flex-direction:column;gap:9px;background:var(--pp-tint2);border-bottom:1px solid var(--pp-line);position:sticky;z-index:15}
 .pp-seg{display:flex;background:#fff;border:1px solid var(--pp-line);border-radius:10px;overflow:hidden}
 .pp-seg button{flex:1;border:0;background:none;padding:9px 4px;font-size:13px;font-weight:700;color:var(--pp-soft);cursor:pointer;white-space:nowrap}
 .pp-seg button.on{background:var(--pp-green);color:#fff}
