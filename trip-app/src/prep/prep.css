@@ -325,18 +325,24 @@
 .pp-packing-tag.bag{background:var(--pp-blue-tint);color:var(--pp-blue-d)}
 .pp-packing-tag svg,.pp-packing-fields svg{width:14px;height:14px;flex:none}
 .pp-packing-row .pp-qty-chip{min-height:38px}
-.pp-packing-editor{flex:0 0 100%;min-width:0;padding:12px 10px 11px;background:var(--pp-tint);border-top:1px solid var(--pp-line);border-radius:0 0 9px 9px}
-.pp-packing-editor-title{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:10px;color:var(--pp-green-d);font-size:14px}
+.pp-packing-editor{flex:0 0 100%;min-width:0;padding:9px 10px;background:var(--pp-tint);border-top:1px solid var(--pp-line);border-radius:0 0 9px 9px}
+.pp-packing-editor-title{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:7px;color:var(--pp-green-d);font-size:13px}
 .pp-packing-editor-title span{font-size:11px;color:var(--pp-soft)}
-.pp-packing-total,.pp-packing-fields label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;color:var(--pp-green-d)}
-.pp-packing-total>div{display:flex;gap:6px;align-items:center}
-.pp-packing-total input,.pp-packing-fields input{width:100%;min-width:0;height:44px;border:1px solid #b7d6c8;border-radius:9px;background:#fff;color:var(--pp-ink);font-size:16px;font-weight:700;text-align:center}
-.pp-packing-total .pp-btn{flex:none;min-height:44px}
-.pp-packing-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:9px}
-.pp-packing-fields label>span{display:flex;align-items:center;gap:4px}
-.pp-packing-editor-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:10px}
-.pp-packing-editor-foot small{color:var(--pp-soft);font-size:11px}
-.pp-packing-editor-foot>div{display:flex;gap:5px;margin-left:auto}
-.pp-packing-editor-foot .pp-btn{min-height:44px;padding:7px 11px}
+.pp-packing-editor-title .pp-btn{min-height:28px;padding:3px 9px}
+.pp-packing-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.pp-packing-fields label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:700}
+.pp-packing-fields label>span{display:flex;align-items:center;justify-content:center;gap:3px}
+.pp-packing-fields input{width:100%;min-width:0;height:40px;border:1.5px solid #cdddd6;border-radius:8px;background:#fff;color:var(--pp-ink);font-size:16px;font-weight:800;text-align:center}
+/* 總數=灰色(係背囊+行李箱嘅總和);背囊=藍、行李箱=綠,同卡片標籤一致,一眼分到 */
+.pp-f-total>span{color:var(--pp-soft)}
+.pp-f-total input{background:#eef1f0;border-color:#d4ddd9;color:var(--pp-soft)}
+.pp-f-bag>span{color:var(--pp-blue-d)}
+.pp-f-bag input{border-color:#aecdf0;background:var(--pp-blue-tint)}
+.pp-f-bag input:focus{outline:2px solid var(--pp-blue);outline-offset:1px}
+.pp-f-case>span{color:var(--pp-green-d)}
+.pp-f-case input{border-color:#a9d2c1;background:var(--pp-tint2)}
+.pp-f-case input:focus{outline:2px solid var(--pp-green);outline-offset:1px}
+.pp-packing-editor-foot{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:8px}
+.pp-packing-editor-foot .pp-btn{min-height:36px;padding:6px 14px}
 .pp-packing-location:focus-visible,.pp-packing-tags:focus-visible{outline:2px solid var(--pp-green);outline-offset:2px}
 @media(max-width:360px){.pp-packing-location{font-size:12px;gap:4px}.pp-packing-location small{font-size:10px}}

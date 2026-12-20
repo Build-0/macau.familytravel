@@ -449,23 +449,24 @@ function PackingEditor({ it, allocation, auto, onSave, onClose }) {
   const changeBag = (raw) => setBag(Math.min(total, quantity(raw)))
   const changeCase = (raw) => setBag(total - Math.min(total, quantity(raw)))
   return <div className="pp-packing-editor">
-    <div className="pp-packing-editor-title"><b>編輯數量及存放位置</b><span>背囊只放途中夠用</span></div>
-    <label className="pp-packing-total">旅行總數
-      <div><input type="number" min="0" step="any" inputMode="decimal" aria-label={'修改' + it.name + '總數'} value={total}
-        onChange={(e) => changeTotal(e.target.value)} />
-        {auto != null && auto !== total && <button type="button" className="pp-btn ghost sm" onClick={() => changeTotal(auto)}>自動 {auto}</button>}
-      </div>
-    </label>
+    <div className="pp-packing-editor-title"><b>數量及存放</b>
+      {auto != null && auto !== total
+        ? <button type="button" className="pp-btn ghost sm" onClick={() => changeTotal(auto)}>自動 {auto}</button>
+        : <span>背囊只放途中夠用</span>}
+    </div>
     <div className="pp-packing-fields">
-      <label><span><FilterGlyph name="backpack" />背囊</span>
+      <label className="pp-f-total"><span>總數</span>
+        <input type="number" min="0" step="any" inputMode="decimal" aria-label={'修改' + it.name + '總數'} value={total}
+          onChange={(e) => changeTotal(e.target.value)} /></label>
+      <label className="pp-f-bag"><span><FilterGlyph name="backpack" />背囊</span>
         <input type="number" min="0" max={total} step="any" inputMode="decimal" value={bag} aria-label={'修改' + it.name + '背囊數量'} onChange={(e) => changeBag(e.target.value)} /></label>
-      <label><span><FilterGlyph name="luggage" />行李箱</span>
+      <label className="pp-f-case"><span><FilterGlyph name="luggage" />行李箱</span>
         <input type="number" min="0" max={total} step="any" inputMode="decimal" value={Number((total - bag).toFixed(8))} aria-label={'修改' + it.name + '行李箱數量'} onChange={(e) => changeCase(e.target.value)} /></label>
     </div>
-    <div className="pp-packing-editor-foot"><small>共 {total} · 勾選代表整項已準備</small><div>
+    <div className="pp-packing-editor-foot">
       <button type="button" className="pp-btn ghost sm" onClick={onClose}>取消</button>
       <button type="button" className="pp-btn primary sm" onClick={() => { onSave(total, bag); onClose() }}>完成</button>
-    </div></div>
+    </div>
   </div>
 }
 
