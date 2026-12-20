@@ -301,6 +301,25 @@
   .pp-wrap-list .pp-groups{columns:3}
 }
 
+/* ── 桌面版:首頁(#/prep,揀行程 + 永久範本)用闊畫面 ── */
+@media(min-width:900px){
+  .pp-wrap-home{max-width:1080px}
+  /* 旅行清單:卡片兩欄並排,用盡左右空間 */
+  .pp-trips-sec{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;padding:18px 16px}
+  .pp-trips-sec .pp-trip{margin:0;height:100%}
+  .pp-trips-sec .pp-muted,.pp-trips-sec .pp-hint{grid-column:1/-1;margin:0}
+  /* 永久範本:分類卡片兩欄(masonry),一屏睇多啲 */
+  .pp-wrap-home .pp-cats{columns:2;column-gap:22px}
+  .pp-wrap-home .pp-cat{break-inside:avoid;margin-bottom:18px}
+  /* 展開緊編輯嗰張唔好被切欄,保持完整 */
+  .pp-wrap-home .pp-item.open{break-inside:avoid}
+}
+@media(min-width:1400px){
+  .pp-wrap-home{max-width:1320px}
+  .pp-trips-sec{grid-template-columns:1fr 1fr 1fr}
+  .pp-wrap-home .pp-cats{columns:3}
+}
+
 /* 行程清單：列印屬頁面操作，放在固定頂欄右側；篩選維持單行。 */
 .pp-trip-top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding-block:7px;padding-top:calc(7px + env(safe-area-inset-top))}
 .pp-trip-top .pp-back{justify-self:start}

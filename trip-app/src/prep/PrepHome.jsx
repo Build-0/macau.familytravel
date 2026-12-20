@@ -98,7 +98,7 @@ export default function PrepHome() {
   const retry = () => { if (lastNext.current) persist(lastNext.current) }
 
   return (
-    <div className="pp-wrap">
+    <div className="pp-wrap pp-wrap-home">
       <header ref={topRef} className="pp-top">
         <a href={SITE_BASE} className="pp-back">‹ 首頁</a>
         <b className="pp-top-t">出遊準備</b>
@@ -113,7 +113,7 @@ export default function PrepHome() {
       </div>
 
       {tab === 'trips' && (
-        <section className="pp-sec">
+        <section className="pp-sec pp-trips-sec">
           {trips === null && <p className="pp-muted">載入中…</p>}
           {trips && !trips.length && <p className="pp-muted">仲未有行程。</p>}
           {(trips || []).map((t) => {
@@ -260,6 +260,7 @@ function TemplateEditor({ tpl, persist, topH }) {
       {visibleItems.length === 0 && <p className="pp-muted">冇符合篩選條件嘅物資。</p>}
       {filtered && visibleItems.length === 0 && !effectiveCategory &&
         <button type="button" className="pp-add" onClick={() => addItem('')}>+ 新增物資</button>}
+      <div className="pp-cats">
       {Object.keys(byCat).map((c) => (
         (byCat[c].length > 0 || (!filtered && c !== '（未分類）') || (effectiveCategory === c && c !== '（未分類）')) && (
           <div key={c} className="pp-cat">
@@ -276,6 +277,7 @@ function TemplateEditor({ tpl, persist, topH }) {
           </div>
         )
       ))}
+      </div>
     </section>
   )
 }
