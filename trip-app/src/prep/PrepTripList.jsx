@@ -54,7 +54,7 @@ export default function PrepTripList({ slug }) {
   const [err, setErr] = useState('')
   const [saveState, setSaveState] = useState('idle') // idle | saving | saved | error
   const [msg, setMsg] = useState('')
-  const [groupBy, setGroupBy] = useState('prepTime') // 預設按準備時間
+  const [groupBy, setGroupBy] = useState('category') // 預設按類別
   const [member, setMember] = useState('')
   const [location, setLocation] = useState('all')
   const [statusFilter, setStatusFilter] = useState(() => [...ALL_STATUSES]) // 多選 todo | done | na
@@ -296,8 +296,8 @@ export default function PrepTripList({ slug }) {
               <div className="pp-filter-select">
                 <FilterGlyph name={groupBy === 'category' ? 'grid' : 'calendar'} className="pp-select-leading" />
                 <select aria-label="分組方式" value={groupBy} onChange={(e) => setGroupBy(e.target.value)}>
-                  <option value="prepTime">按時間分組</option>
                   <option value="category">按類別分組</option>
+                  <option value="prepTime">按時間分組</option>
                 </select>
                 <FilterGlyph name="chevron" className="pp-select-chevron" />
               </div>
