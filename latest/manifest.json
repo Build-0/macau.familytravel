@@ -1,0 +1,472 @@
+{
+  "site": "https://build-0.github.io/macau.familytravel/",
+  "slug": "yangjiang-xmas-4d3n",
+  "deploy": "15bf11673c5b061a.aa54f55a0d644591",
+  "builtAt": "2026-12-26T04:57:49.270Z",
+  "widths": [
+    390,
+    430
+  ],
+  "rawBase": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/",
+  "note": "自動 UI 視覺驗收截圖:公開頁面實際渲染(未登入、不含管理頁、不含任何憑證)。每次成功部署後自動更新。",
+  "pages": [
+    {
+      "id": "home",
+      "label": "網站首頁",
+      "width": 390,
+      "url": "https://build-0.github.io/macau.familytravel/",
+      "time": "2026-12-26T04:35:39.147Z",
+      "shots": {
+        "top": {
+          "path": "latest/home-390-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/home-390-top.png"
+        },
+        "full": {
+          "path": "latest/home-390-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/home-390-full.png"
+        }
+      }
+    },
+    {
+      "id": "macau",
+      "label": "澳門頁面",
+      "width": 390,
+      "url": "https://build-0.github.io/macau.familytravel/macau/",
+      "time": "2026-12-26T04:35:43.401Z",
+      "shots": {
+        "top": {
+          "path": "latest/macau-390-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/macau-390-top.png"
+        },
+        "full": {
+          "path": "latest/macau-390-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/macau-390-full.png"
+        }
+      }
+    },
+    {
+      "id": "tw",
+      "label": "台灣頁面",
+      "width": 390,
+      "url": "https://build-0.github.io/macau.familytravel/tw/",
+      "time": "2026-12-26T04:36:01.196Z",
+      "shots": {
+        "top": {
+          "path": "latest/tw-390-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/tw-390-top.png"
+        },
+        "full": {
+          "path": "latest/tw-390-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/tw-390-full.png"
+        }
+      }
+    },
+    {
+      "id": "trips",
+      "label": "旅遊行程列表",
+      "width": 390,
+      "url": "https://build-0.github.io/macau.familytravel/trip/#/trips",
+      "time": "2026-12-26T04:36:10.837Z",
+      "shots": {
+        "top": {
+          "path": "latest/trips-390-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/trips-390-top.png"
+        },
+        "full": {
+          "path": "latest/trips-390-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/trips-390-full.png"
+        }
+      }
+    },
+    {
+      "id": "trip-hero",
+      "label": "最新行程首頁",
+      "width": 390,
+      "url": "https://build-0.github.io/macau.familytravel/trip/#/t/yangjiang-xmas-4d3n",
+      "time": "2026-12-26T04:36:15.288Z",
+      "shots": {
+        "top": {
+          "path": "latest/trip-hero-390-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/trip-hero-390-top.png"
+        },
+        "full": {
+          "path": "latest/trip-hero-390-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/trip-hero-390-full.png"
+        }
+      }
+    },
+    {
+      "id": "trip-day",
+      "label": "每日行程詳細頁",
+      "width": 390,
+      "url": "https://build-0.github.io/macau.familytravel/trip/#/t/yangjiang-xmas-4d3n",
+      "time": "2026-12-26T04:37:18.052Z",
+      "shots": {
+        "top": {
+          "path": "latest/trip-day-390-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/trip-day-390-top.png"
+        },
+        "full": {
+          "path": "latest/trip-day-390-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/trip-day-390-full.png"
+        }
+      }
+    },
+    {
+      "id": "food",
+      "label": "餐廳指南",
+      "width": 390,
+      "url": "https://build-0.github.io/macau.familytravel/trip/#/t/yangjiang-xmas-4d3n",
+      "time": "2026-12-26T04:38:50.871Z",
+      "shots": {
+        "top": {
+          "path": "latest/food-390-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/food-390-top.png"
+        },
+        "full": {
+          "path": "latest/food-390-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/food-390-full.png"
+        }
+      }
+    },
+    {
+      "id": "hotel",
+      "label": "住宿資料",
+      "width": 390,
+      "url": "https://build-0.github.io/macau.familytravel/trip/#/t/yangjiang-xmas-4d3n",
+      "time": "2026-12-26T04:40:23.989Z",
+      "shots": {
+        "top": {
+          "path": "latest/hotel-390-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/hotel-390-top.png"
+        },
+        "full": {
+          "path": "latest/hotel-390-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/hotel-390-full.png"
+        }
+      }
+    },
+    {
+      "id": "plans",
+      "label": "度假方案",
+      "width": 390,
+      "url": "https://build-0.github.io/macau.familytravel/trip/#/t/yangjiang-xmas-4d3n",
+      "time": "2026-12-26T04:41:58.067Z",
+      "error": "locator.scrollIntoViewIfNeeded: Timeout 30000ms exceeded."
+    },
+    {
+      "id": "budget",
+      "label": "旅行費用",
+      "width": 390,
+      "url": "https://build-0.github.io/macau.familytravel/trip/#/t/yangjiang-xmas-4d3n",
+      "time": "2026-12-26T04:43:30.163Z",
+      "shots": {
+        "top": {
+          "path": "latest/budget-390-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/budget-390-top.png"
+        },
+        "full": {
+          "path": "latest/budget-390-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/budget-390-full.png"
+        }
+      }
+    },
+    {
+      "id": "todo",
+      "label": "旅行待辦",
+      "width": 390,
+      "url": "https://build-0.github.io/macau.familytravel/trip/#/t/yangjiang-xmas-4d3n",
+      "time": "2026-12-26T04:45:03.838Z",
+      "shots": {
+        "top": {
+          "path": "latest/todo-390-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/todo-390-top.png"
+        },
+        "full": {
+          "path": "latest/todo-390-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/todo-390-full.png"
+        }
+      }
+    },
+    {
+      "id": "prep-home",
+      "label": "出遊準備首頁",
+      "width": 390,
+      "url": "https://build-0.github.io/macau.familytravel/trip/#/prep",
+      "time": "2026-12-26T04:46:37.242Z",
+      "shots": {
+        "top": {
+          "path": "latest/prep-home-390-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/prep-home-390-top.png"
+        },
+        "full": {
+          "path": "latest/prep-home-390-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/prep-home-390-full.png"
+        }
+      }
+    },
+    {
+      "id": "prep-template",
+      "label": "出遊準備・永久範本",
+      "width": 390,
+      "url": "https://build-0.github.io/macau.familytravel/trip/#/prep",
+      "time": "2026-12-26T04:46:39.230Z",
+      "shots": {
+        "top": {
+          "path": "latest/prep-template-390-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/prep-template-390-top.png"
+        },
+        "full": {
+          "path": "latest/prep-template-390-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/prep-template-390-full.png"
+        }
+      }
+    },
+    {
+      "id": "prep-list",
+      "label": "出遊準備・旅行清單",
+      "width": 390,
+      "url": "https://build-0.github.io/macau.familytravel/trip/#/prep/yangjiang-xmas-4d3n",
+      "time": "2026-12-26T04:46:41.720Z",
+      "shots": {
+        "top": {
+          "path": "latest/prep-list-390-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/prep-list-390-top.png"
+        },
+        "full": {
+          "path": "latest/prep-list-390-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/prep-list-390-full.png"
+        }
+      }
+    },
+    {
+      "id": "home",
+      "label": "網站首頁",
+      "width": 430,
+      "url": "https://build-0.github.io/macau.familytravel/",
+      "time": "2026-12-26T04:46:44.553Z",
+      "shots": {
+        "top": {
+          "path": "latest/home-430-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/home-430-top.png"
+        },
+        "full": {
+          "path": "latest/home-430-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/home-430-full.png"
+        }
+      }
+    },
+    {
+      "id": "macau",
+      "label": "澳門頁面",
+      "width": 430,
+      "url": "https://build-0.github.io/macau.familytravel/macau/",
+      "time": "2026-12-26T04:46:48.748Z",
+      "shots": {
+        "top": {
+          "path": "latest/macau-430-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/macau-430-top.png"
+        },
+        "full": {
+          "path": "latest/macau-430-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/macau-430-full.png"
+        }
+      }
+    },
+    {
+      "id": "tw",
+      "label": "台灣頁面",
+      "width": 430,
+      "url": "https://build-0.github.io/macau.familytravel/tw/",
+      "time": "2026-12-26T04:47:06.285Z",
+      "shots": {
+        "top": {
+          "path": "latest/tw-430-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/tw-430-top.png"
+        },
+        "full": {
+          "path": "latest/tw-430-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/tw-430-full.png"
+        }
+      }
+    },
+    {
+      "id": "trips",
+      "label": "旅遊行程列表",
+      "width": 430,
+      "url": "https://build-0.github.io/macau.familytravel/trip/#/trips",
+      "time": "2026-12-26T04:47:16.087Z",
+      "shots": {
+        "top": {
+          "path": "latest/trips-430-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/trips-430-top.png"
+        },
+        "full": {
+          "path": "latest/trips-430-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/trips-430-full.png"
+        }
+      }
+    },
+    {
+      "id": "trip-hero",
+      "label": "最新行程首頁",
+      "width": 430,
+      "url": "https://build-0.github.io/macau.familytravel/trip/#/t/yangjiang-xmas-4d3n",
+      "time": "2026-12-26T04:47:19.865Z",
+      "shots": {
+        "top": {
+          "path": "latest/trip-hero-430-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/trip-hero-430-top.png"
+        },
+        "full": {
+          "path": "latest/trip-hero-430-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/trip-hero-430-full.png"
+        }
+      }
+    },
+    {
+      "id": "trip-day",
+      "label": "每日行程詳細頁",
+      "width": 430,
+      "url": "https://build-0.github.io/macau.familytravel/trip/#/t/yangjiang-xmas-4d3n",
+      "time": "2026-12-26T04:48:22.178Z",
+      "shots": {
+        "top": {
+          "path": "latest/trip-day-430-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/trip-day-430-top.png"
+        },
+        "full": {
+          "path": "latest/trip-day-430-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/trip-day-430-full.png"
+        }
+      }
+    },
+    {
+      "id": "food",
+      "label": "餐廳指南",
+      "width": 430,
+      "url": "https://build-0.github.io/macau.familytravel/trip/#/t/yangjiang-xmas-4d3n",
+      "time": "2026-12-26T04:49:55.084Z",
+      "shots": {
+        "top": {
+          "path": "latest/food-430-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/food-430-top.png"
+        },
+        "full": {
+          "path": "latest/food-430-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/food-430-full.png"
+        }
+      }
+    },
+    {
+      "id": "hotel",
+      "label": "住宿資料",
+      "width": 430,
+      "url": "https://build-0.github.io/macau.familytravel/trip/#/t/yangjiang-xmas-4d3n",
+      "time": "2026-12-26T04:51:28.173Z",
+      "shots": {
+        "top": {
+          "path": "latest/hotel-430-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/hotel-430-top.png"
+        },
+        "full": {
+          "path": "latest/hotel-430-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/hotel-430-full.png"
+        }
+      }
+    },
+    {
+      "id": "plans",
+      "label": "度假方案",
+      "width": 430,
+      "url": "https://build-0.github.io/macau.familytravel/trip/#/t/yangjiang-xmas-4d3n",
+      "time": "2026-12-26T04:53:02.343Z",
+      "error": "locator.scrollIntoViewIfNeeded: Timeout 30000ms exceeded."
+    },
+    {
+      "id": "budget",
+      "label": "旅行費用",
+      "width": 430,
+      "url": "https://build-0.github.io/macau.familytravel/trip/#/t/yangjiang-xmas-4d3n",
+      "time": "2026-12-26T04:54:34.436Z",
+      "shots": {
+        "top": {
+          "path": "latest/budget-430-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/budget-430-top.png"
+        },
+        "full": {
+          "path": "latest/budget-430-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/budget-430-full.png"
+        }
+      }
+    },
+    {
+      "id": "todo",
+      "label": "旅行待辦",
+      "width": 430,
+      "url": "https://build-0.github.io/macau.familytravel/trip/#/t/yangjiang-xmas-4d3n",
+      "time": "2026-12-26T04:56:08.660Z",
+      "shots": {
+        "top": {
+          "path": "latest/todo-430-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/todo-430-top.png"
+        },
+        "full": {
+          "path": "latest/todo-430-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/todo-430-full.png"
+        }
+      }
+    },
+    {
+      "id": "prep-home",
+      "label": "出遊準備首頁",
+      "width": 430,
+      "url": "https://build-0.github.io/macau.familytravel/trip/#/prep",
+      "time": "2026-12-26T04:57:42.000Z",
+      "shots": {
+        "top": {
+          "path": "latest/prep-home-430-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/prep-home-430-top.png"
+        },
+        "full": {
+          "path": "latest/prep-home-430-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/prep-home-430-full.png"
+        }
+      }
+    },
+    {
+      "id": "prep-template",
+      "label": "出遊準備・永久範本",
+      "width": 430,
+      "url": "https://build-0.github.io/macau.familytravel/trip/#/prep",
+      "time": "2026-12-26T04:57:44.422Z",
+      "shots": {
+        "top": {
+          "path": "latest/prep-template-430-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/prep-template-430-top.png"
+        },
+        "full": {
+          "path": "latest/prep-template-430-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/prep-template-430-full.png"
+        }
+      }
+    },
+    {
+      "id": "prep-list",
+      "label": "出遊準備・旅行清單",
+      "width": 430,
+      "url": "https://build-0.github.io/macau.familytravel/trip/#/prep/yangjiang-xmas-4d3n",
+      "time": "2026-12-26T04:57:46.950Z",
+      "shots": {
+        "top": {
+          "path": "latest/prep-list-430-top.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/prep-list-430-top.png"
+        },
+        "full": {
+          "path": "latest/prep-list-430-full.png",
+          "url": "https://raw.githubusercontent.com/Build-0/macau.familytravel/ui-review/latest/prep-list-430-full.png"
+        }
+      }
+    }
+  ]
+}
