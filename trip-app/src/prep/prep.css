@@ -1,8 +1,8 @@
 /* 出遊準備:深綠色、手機優先(390 / 430px) */
 .pp-wrap{
   --pp-green:#0f6f57; --pp-green-d:#0a5543; --pp-tint:#e9f3ef; --pp-tint2:#f3f8f6;
-  --pp-ink:#16302a; --pp-soft:#5c706a; --pp-mute:#8ba097; --pp-line:#dde8e3;
-  --pp-card:#fff; --pp-paper:#f2f6f4; --pp-done:#17936a; --pp-na:#9aa7a2;
+  --pp-ink:#1c2b26; --pp-soft:#5c6b65; --pp-mute:#9aa4a0; --pp-line:#e6e8ea;
+  --pp-card:#fff; --pp-paper:#f1f3f4; --pp-pill:#eef0f1; --pp-done:#17936a; --pp-na:#9aa7a2;
   --pp-blue:#1766b3; --pp-blue-d:#0f5091; --pp-blue-tint:#e7f1fc;
   max-width:620px;margin:0 auto;min-height:100vh;background:var(--pp-paper);
   color:var(--pp-ink);font-family:'Noto Sans TC','PingFang TC',system-ui,sans-serif;
@@ -55,9 +55,9 @@
 /* 範本:分類 + 物資 */
 .pp-cfg-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .pp-cat{margin-bottom:18px}
-.pp-cat-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;color:var(--pp-green-d);font-weight:800;background:var(--pp-tint);border-radius:10px;padding:9px 13px}
-.pp-cat-h b{font-size:15px}
-.pp-cat-h span{background:rgba(255,255,255,.65);border-radius:999px;padding:1px 9px;font-size:12px;color:var(--pp-soft)}
+.pp-cat-h{display:flex;align-items:baseline;gap:8px;margin:0 6px 8px;font-size:13px;color:var(--pp-mute);font-weight:700}
+.pp-cat-h b{font-size:13px}
+.pp-cat-h span{font-size:12px;color:var(--pp-mute);font-weight:500}
 .pp-item{background:var(--pp-card);border:1px solid var(--pp-line);border-radius:12px;margin-bottom:8px;overflow:hidden}
 .pp-item.open{border-color:var(--pp-green)}
 .pp-item-head{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;background:none;border:0;padding:11px 14px;cursor:pointer}
@@ -143,28 +143,28 @@
 
 /* 分組 + 清單(列表式,細分隔線) */
 .pp-group{padding:0 14px}
-/* 分類色條:每個分類一條綠色橫幅做標題,段落感強、一眼分到區塊 */
-.pp-group-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 9px;background:var(--pp-tint);border-radius:10px;padding:9px 13px}
-.pp-group-h b{font-size:14.5px;font-weight:800;color:var(--pp-green-d)}
-.pp-group-p{font-size:12px;color:var(--pp-soft);font-weight:600;font-variant-numeric:tabular-nums}
+/* iOS 清單風:分類標題做細灰小標(唔係色塊),層級靠灰畫布/白卡 + 留白 */
+.pp-group-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:22px 6px 7px;background:none;padding:0}
+.pp-group-h b{font-size:13px;font-weight:700;color:var(--pp-mute)}
+.pp-group-p{font-size:12px;color:var(--pp-mute);font-weight:500;font-variant-numeric:tabular-nums}
 /* 唔用 overflow:hidden,否則三點選單彈窗會被卡片邊界切走;改為第一/最後一行自己做圓角 */
-.pp-rows{background:var(--pp-card);border:1px solid var(--pp-line);border-radius:12px}
+.pp-rows{background:var(--pp-card);border:0;border-radius:13px}
 .pp-row{display:flex;align-items:center;gap:6px;padding:2px 6px 2px 0;border-bottom:1px solid var(--pp-line)}
-.pp-row:first-child{border-top-left-radius:11px;border-top-right-radius:11px}
-.pp-row:last-child{border-bottom:0;border-bottom-left-radius:11px;border-bottom-right-radius:11px}
-.pp-row.s-done{background:#f5fbf8}
+.pp-row:first-child{border-top-left-radius:13px;border-top-right-radius:13px}
+.pp-row:last-child{border-bottom:0;border-bottom-left-radius:13px;border-bottom-right-radius:13px}
+.pp-row.s-done{background:transparent}
 .pp-row.s-na{background:#fafbfb}
 
 /* 大勾選框:觸控範圍 44×44 */
 .pp-check{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:none;border:0;cursor:pointer;padding:0}
-.pp-check-box{width:25px;height:25px;border:2px solid var(--pp-soft);border-radius:7px;background:#fff;display:flex;align-items:center;justify-content:center;transition:background .15s,border-color .15s}
+.pp-check-box{width:25px;height:25px;border:2px solid var(--pp-mute);border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;transition:background .15s,border-color .15s}
 .pp-check.on .pp-check-box{background:var(--pp-done);border-color:var(--pp-done)}
 .pp-check svg{width:16px;height:16px;color:#fff;display:block}
 .pp-check-box.na{border-style:dashed;border-color:var(--pp-na);color:var(--pp-na);font-size:14px;line-height:1}
 
 .pp-row-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;padding:7px 2px;cursor:pointer;align-self:stretch;justify-content:center}
 .pp-row.s-na .pp-row-main{cursor:default}
-.pp-row-name{font-size:14.5px;font-weight:600;color:var(--pp-ink);word-break:break-word;line-height:1.35}
+.pp-row-name{font-size:15.5px;font-weight:500;color:var(--pp-ink);word-break:break-word;line-height:1.35}
 /* 已準備:用綠剔 + 淺綠底做標示,名保持清晰可讀(唔用刪除線淡化) */
 .pp-row.s-done .pp-row-name{color:var(--pp-ink)}
 /* 此次不適用:名用深灰,清楚可讀,唔會「食咗」睇唔到 */
@@ -209,7 +209,7 @@
 .pp-member-icons{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:1px 0}
 .pp-member-icons::-webkit-scrollbar{display:none}
 .pp-member-icon{flex:1 0 50px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0 0 2px;border:0;background:none;color:var(--pp-soft);cursor:pointer}
-.pp-member-tile{width:44px;height:44px;display:grid;place-items:center;background:#fff;border:1px solid var(--pp-line);border-radius:12px;color:#7a8c85;transition:background .15s,color .15s}
+.pp-member-tile{width:44px;height:44px;display:grid;place-items:center;background:var(--pp-pill);border:0;border-radius:50%;color:#90999a;transition:background .15s,color .15s}
 .pp-member-tile svg{width:24px;height:24px}
 .pp-member-label{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:650;line-height:1.4}
 .pp-member-icon.on .pp-member-tile{background:var(--pp-green);border-color:var(--pp-green);color:#fff}
@@ -218,12 +218,12 @@
 /* 行程清單:分組 + 狀態 + 搜尋 + 排序,兩個細掣同一行,唔好另起一行霸位 */
 .pp-filter-toolbar-2btn{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 44px 44px}
 .pp-filter-select{min-width:0;position:relative;color:var(--pp-soft)}
-.pp-filter-select select{appearance:none;-webkit-appearance:none;display:block;min-width:0;width:100%;height:44px;border:1px solid var(--pp-line);border-radius:11px;background:#fff;color:var(--pp-ink);padding:0 23px 0 32px;font-size:13px;font-weight:700;cursor:pointer}
+.pp-filter-select select{appearance:none;-webkit-appearance:none;display:block;min-width:0;width:100%;height:44px;border:1px solid transparent;border-radius:11px;background:var(--pp-pill);color:var(--pp-ink);padding:0 23px 0 32px;font-size:13px;font-weight:700;cursor:pointer}
 .pp-filter-select.active select{border-color:#b7d6c8;background:var(--pp-tint)}
 .pp-filter-select svg{position:absolute;top:50%;transform:translateY(-50%);pointer-events:none}
 .pp-select-leading{left:10px;width:16px;height:16px}
 .pp-select-chevron{right:8px;width:13px;height:13px;color:var(--pp-soft)}
-.pp-search-toggle{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--pp-line);border-radius:11px;background:#fff;color:#7a8c85;padding:0;cursor:pointer}
+.pp-search-toggle{width:44px;height:44px;display:grid;place-items:center;border:1px solid transparent;border-radius:11px;background:var(--pp-pill);color:#90999a;padding:0;cursor:pointer}
 .pp-search-toggle svg{width:22px;height:22px}
 .pp-search-toggle.on{background:var(--pp-green);border-color:var(--pp-green);color:#fff}
 .pp-controls .pp-member-icon:focus-visible,.pp-controls select:focus-visible,.pp-search-toggle:focus-visible,.pp-search:focus-visible{outline:2px solid var(--pp-green);outline-offset:2px}
@@ -242,7 +242,7 @@
 .pp-template-results button:focus-visible{outline:2px solid var(--pp-green);outline-offset:2px}
 
 /* 狀態多選：保留 B 方案單行工具列，選單可獨立切換三種狀態 */
-.pp-status-trigger{position:relative;display:flex;align-items:center;width:100%;height:44px;border:1px solid var(--pp-line);border-radius:11px;background:#fff;color:var(--pp-ink);padding:0 23px 0 32px;font-size:13px;font-weight:700;cursor:pointer;text-align:left}
+.pp-status-trigger{position:relative;display:flex;align-items:center;width:100%;height:44px;border:1px solid transparent;border-radius:11px;background:var(--pp-pill);color:var(--pp-ink);padding:0 23px 0 32px;font-size:13px;font-weight:700;cursor:pointer;text-align:left}
 .pp-status-trigger span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pp-status-filter.active .pp-status-trigger{border-color:#b7d6c8;background:var(--pp-tint)}
 .pp-status-pop{position:absolute;z-index:20;top:calc(100% + 6px);right:0;width:184px;padding:6px;background:#fff;border:1px solid var(--pp-line);border-radius:12px;box-shadow:0 8px 26px rgba(0,0,0,.14)}
@@ -339,14 +339,14 @@
 .pp-packing-filter-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;font-size:12px;color:var(--pp-soft)}
 .pp-packing-filter-head b{color:var(--pp-green-d)}
 .pp-packing-locations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.pp-packing-location{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;height:44px;padding:0 4px;border:1px solid var(--pp-line);background:#fff;color:var(--pp-soft);border-radius:10px;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
+.pp-packing-location{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;height:44px;padding:0 4px;border:1px solid transparent;background:var(--pp-pill);color:var(--pp-soft);border-radius:10px;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
 .pp-packing-location svg{width:17px;height:17px;flex:none}
 .pp-packing-location small{font-size:11px;opacity:.85}
 .pp-packing-location.on{background:var(--pp-green);color:white;border-color:var(--pp-green)}
 .pp-packing-row{flex-wrap:wrap}
 .pp-packing-tags{align-self:flex-start;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:2px 0;border:0;background:transparent;text-align:left;cursor:pointer;min-height:27px}
-.pp-packing-tag{display:inline-flex;align-items:center;gap:3px;background:var(--pp-tint);color:var(--pp-green-d);padding:3px 6px;border-radius:5px;font-size:11.5px;font-weight:650;white-space:nowrap}
-.pp-packing-tag.bag{background:var(--pp-blue-tint);color:var(--pp-blue-d)}
+.pp-packing-tag{display:inline-flex;align-items:center;gap:3px;background:var(--pp-pill);color:var(--pp-soft);padding:3px 6px;border-radius:6px;font-size:11.5px;font-weight:650;white-space:nowrap}
+.pp-packing-tag.bag{background:var(--pp-pill);color:var(--pp-soft)}
 .pp-packing-tag svg,.pp-packing-fields svg{width:14px;height:14px;flex:none}
 .pp-packing-row .pp-qty-chip{min-height:38px}
 .pp-packing-editor{flex:0 0 100%;min-width:0;padding:9px 10px;background:var(--pp-tint);border-top:1px solid var(--pp-line);border-radius:0 0 9px 9px}
