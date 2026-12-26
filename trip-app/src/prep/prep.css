@@ -55,9 +55,9 @@
 /* 範本:分類 + 物資 */
 .pp-cfg-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .pp-cat{margin-bottom:18px}
-.pp-cat-h{display:flex;align-items:center;gap:8px;margin:0 2px 8px;font-size:13px;color:var(--pp-ink);font-weight:800}
+.pp-cat-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;color:var(--pp-green-d);font-weight:800;background:var(--pp-tint);border-radius:10px;padding:9px 13px}
 .pp-cat-h b{font-size:15px}
-.pp-cat-h span{background:var(--pp-tint);border-radius:999px;padding:1px 9px;font-size:12px}
+.pp-cat-h span{background:rgba(255,255,255,.65);border-radius:999px;padding:1px 9px;font-size:12px;color:var(--pp-soft)}
 .pp-item{background:var(--pp-card);border:1px solid var(--pp-line);border-radius:12px;margin-bottom:8px;overflow:hidden}
 .pp-item.open{border-color:var(--pp-green)}
 .pp-item-head{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;background:none;border:0;padding:11px 14px;cursor:pointer}
@@ -143,9 +143,10 @@
 
 /* 分組 + 清單(列表式,細分隔線) */
 .pp-group{padding:0 14px}
-.pp-group-h{display:flex;align-items:center;justify-content:space-between;margin:16px 2px 7px}
-.pp-group-h b{font-size:14px;font-weight:800;color:var(--pp-ink)}
-.pp-group-p{font-size:12px;color:var(--pp-mute);font-variant-numeric:tabular-nums}
+/* 分類色條:每個分類一條綠色橫幅做標題,段落感強、一眼分到區塊 */
+.pp-group-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 9px;background:var(--pp-tint);border-radius:10px;padding:9px 13px}
+.pp-group-h b{font-size:14.5px;font-weight:800;color:var(--pp-green-d)}
+.pp-group-p{font-size:12px;color:var(--pp-soft);font-weight:600;font-variant-numeric:tabular-nums}
 /* 唔用 overflow:hidden,否則三點選單彈窗會被卡片邊界切走;改為第一/最後一行自己做圓角 */
 .pp-rows{background:var(--pp-card);border:1px solid var(--pp-line);border-radius:12px}
 .pp-row{display:flex;align-items:center;gap:6px;padding:2px 6px 2px 0;border-bottom:1px solid var(--pp-line)}
@@ -293,7 +294,7 @@
   .pp-wrap-list{max-width:1100px}
   .pp-wrap-list .pp-groups{columns:2;column-gap:22px;padding:4px 16px 0}
   .pp-wrap-list .pp-group{break-inside:avoid;padding:0;margin:0 0 18px}
-  .pp-wrap-list .pp-group-h{margin:2px 2px 7px}
+  .pp-wrap-list .pp-group-h{margin:2px 0 9px}
   /* 頂部行程資訊同篩選列維持單欄、置中,唔好拉得太散 */
   .pp-wrap-list .pp-head,.pp-wrap-list .pp-controls{padding-left:16px;padding-right:16px}
   .pp-wrap-list .pp-extra,.pp-wrap-list .pp-tripnote{padding-left:16px;padding-right:16px}
