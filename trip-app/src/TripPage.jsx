@@ -485,6 +485,7 @@ export default function TripPage({ slug }) {
   const [st, setSt] = useState({ s: 'loading' })
   const [tick, setTick] = useState(0)
   const [copied, setCopied] = useState(false)
+  const [view, setView] = useState('actual') // 'actual' 實際記錄 | 'plan' 原計劃(有 daysPlan 先顯示切換)
 
   useEffect(() => {
     let alive = true
@@ -538,6 +539,10 @@ export default function TripPage({ slug }) {
 
   const cov = d.cover || {}
   const days = d.days || []
+  // 原計劃版本:存喺 data.daysPlan;有先顯示「實際記錄 ↔ 原計劃」切換,切換連地道美食一齊變。
+  const planDays = d.daysPlan || []
+  const hasPlan = planDays.length > 0
+  const activeDays = view === 'plan' && hasPlan ? planDays : days
   const tparts = trip.title.split(/\s*[｜|]\s*/)
   const url = SITE_BASE + 't/' + slug + '/'
   const share = async () => {
@@ -566,8 +571,8 @@ export default function TripPage({ slug }) {
   if (cov.dark) theme['--navy'] = cov.dark
 
   // 每日行程只列正式日子;「方案 A/B」歸入「度假方案」
-  const realDays = days.filter((x) => !isPlan(x))
-  const plans = days.filter(isPlan)
+  const realDays = activeDays.filter((x) => !isPlan(x))
+  const plans = activeDays.filter(isPlan)
   // 餐廳(地道美食)由正式日子嘅餐飲項目收集
   const restaurants = []
   realDays.forEach((day) => (day.items || []).forEach((it) => { if (isRestaurant(it)) restaurants.push({ it, day }) }))
@@ -612,9 +617,18 @@ export default function TripPage({ slug }) {
 
         {realDays.length > 0 && (
           <section className="tp2-sec">
-            <h2 className="tp2-zh">每日行程</h2>
+            <div className="tp2-dayhead">
+              <h2 className="tp2-zh">每日行程</h2>
+              {hasPlan && (
+                <div className="tp2-viewtog" role="group" aria-label="行程版本">
+                  <button type="button" className={view === 'actual' ? 'on' : ''} aria-pressed={view === 'actual'} onClick={() => setView('actual')}>實際記錄</button>
+                  <button type="button" className={view === 'plan' ? 'on' : ''} aria-pressed={view === 'plan'} onClick={() => setView('plan')}>原計劃</button>
+                </div>
+              )}
+            </div>
+            {view === 'plan' && hasPlan && <p className="tp2-viewnote">呢個係出發前嘅原計劃，實際行程部分有調整（撳「實際記錄」睇返真實版本）。</p>}
             <div className="tp2-its">
-              {realDays.map((day, i) => <DayRow key={i} day={day} n={i + 1} />)}
+              {realDays.map((day, i) => <DayRow key={view + '-' + i} day={day} n={i + 1} />)}
             </div>
           </section>
         )}

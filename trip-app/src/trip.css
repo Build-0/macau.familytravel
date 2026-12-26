@@ -289,6 +289,14 @@
 .tp2-sec { margin-top: 26px; }
 .tp2-zh { font-size: 18px; font-weight: 700; color: var(--ink); margin: 0 0 13px; display: flex; align-items: center; letter-spacing: 0; }
 .tp2-zh::before { content: ''; display: inline-block; width: 3px; height: 16px; background: var(--coral); border-radius: 2px; margin-right: 9px; }
+/* 每日行程:標題 + 「實際記錄 ↔ 原計劃」切換 */
+.tp2-dayhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
+.tp2-dayhead .tp2-zh { margin: 0; }
+.tp2-viewtog { flex: none; display: inline-flex; background: #eef3f0; border-radius: 99px; padding: 3px; gap: 2px; }
+.tp2-viewtog button { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 700; color: var(--soft); padding: 5px 12px; border-radius: 99px; cursor: pointer; white-space: nowrap; }
+.tp2-viewtog button.on { background: var(--coral); color: #fff; box-shadow: 0 2px 6px rgba(32,61,56,.18); }
+.tp2-viewtog button:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+.tp2-viewnote { font-size: 13px; color: var(--soft); background: #f1f5f2; border-radius: 10px; padding: 8px 11px; margin: 0 0 12px; line-height: 1.5; }
 
 /* 每日行程:精簡日程列(日期 + 主題 + 亮點 + 箭嘴),撳開展開時間軸 */
 .tp2-its { display: flex; flex-direction: column; gap: 9px; }
